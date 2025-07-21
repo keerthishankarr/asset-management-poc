@@ -28,6 +28,8 @@ import { NzBadgeModule } from 'ng-zorro-antd/badge';
 import { NzDropDownModule } from 'ng-zorro-antd/dropdown';
 import { NzResizableModule } from 'ng-zorro-antd/resizable';
 import { NzDatePickerModule } from 'ng-zorro-antd/date-picker';
+import { NzFormModule } from 'ng-zorro-antd/form';
+import { NzGridModule } from 'ng-zorro-antd/grid';
 import { FormsModule } from '@angular/forms';
 
 import { AppComponent } from './app.component';
@@ -137,7 +139,9 @@ registerLocaleData(en);
     NzBadgeModule,
     NzDropDownModule,
     NzResizableModule,
-    NzDatePickerModule
+    NzDatePickerModule,
+    NzFormModule,
+    NzGridModule
   ],
   providers: [
     { provide: NZ_I18N, useValue: en_US }

@@ -1442,8 +1442,66 @@
       </nz-card>
     </div>
 
-    <!-- Child Assets Table -->
-    <nz-card [nzTitle]="asset.categoryName === 'EVSE' ? 'Connectors' : 'Child Assets'" class="children-card" *ngIf="childAssets.length > 0">
+    <!-- EVSE Connectors Management -->
+    <div *ngIf="asset.categoryName === 'EVSE'">
+      <nz-card nzTitle="Connectors" class="children-card">
+        <!-- Add Connector Button -->
+        <div style="margin-bottom: 16px;">
+          <button nz-button nzType="primary" (click)="openAddConnectorModal()">
+            <i nz-icon nzType="plus"></i> Add Connector
+          </button>
+        </div>
+
+        <!-- Connectors Table -->
+        <div *ngIf="getConnectors().length > 0">
+          <nz-table [nzData]="getConnectors()" nzSize="middle" [nzPageSize]="10">
+            <thead>
+              <tr>
+                <th>Connector ID</th>
+                <th>Serial Number</th>
+                <th>Connector Format</th>
+                <th>Connector Type</th>
+                <th>Plug Type</th>
+                <th>Parking Space</th>
+                <th>Parking Space ID</th>
+                <th nzWidth="120px">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let connector of getConnectors(); let i = index">
+                <td>{{ connector.id || 'N/A' }}</td>
+                <td>{{ connector.serialNo || 'N/A' }}</td>
+                <td>{{ connector.connectorFormat || 'N/A' }}</td>
+                <td>{{ connector.connectorType || 'N/A' }}</td>
+                <td>{{ connector.pluginType || 'N/A' }}</td>
+                <td>{{ connector.parkingSpace || 'N/A' }}</td>
+                <td>{{ connector.parkingSpaceId || 'N/A' }}</td>
+                <td>
+                  <button nz-button nzType="link" nzSize="small" 
+                          (click)="openEditConnectorModal(connector, i)"
+                          [title]="'Edit connector'">
+                    <i nz-icon nzType="edit"></i>
+                  </button>
+                  <button nz-button nzType="link" nzSize="small" nzDanger
+                          (click)="deleteConnector(i)"
+                          [title]="'Delete connector'">
+                    <i nz-icon nzType="delete"></i>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </nz-table>
+        </div>
+
+        <!-- No Connectors Message -->
+        <div *ngIf="getConnectors().length === 0">
+          <nz-empty nzNotFoundImage="simple" nzNotFoundContent="No connectors found"></nz-empty>
+        </div>
+      </nz-card>
+    </div>
+
+    <!-- Child Assets Table (for non-EVSE assets) -->
+    <nz-card nzTitle="Child Assets" class="children-card" *ngIf="asset.categoryName !== 'EVSE' && childAssets.length > 0">
       <!-- Search and Filter Controls -->
       <div class="child-assets-controls" style="margin-bottom: 16px; display: flex; gap: 16px; align-items: center;">
         <nz-input-group nzPrefixIcon="search" style="width: 300px;">
@@ -1528,9 +1586,9 @@
       </nz-table>
     </nz-card>
 
-    <!-- No Child Assets Message -->
-    <nz-card [nzTitle]="asset.categoryName === 'EVSE' ? 'Connectors' : 'Child Assets'" class="children-card" *ngIf="childAssets.length === 0">
-      <nz-empty nzNotFoundImage="simple" [nzNotFoundContent]="asset.categoryName === 'EVSE' ? 'No connectors found' : 'No child assets found'"></nz-empty>
+    <!-- No Child Assets Message (for non-EVSE assets) -->
+    <nz-card nzTitle="Child Assets" class="children-card" *ngIf="asset.categoryName !== 'EVSE' && childAssets.length === 0">
+      <nz-empty nzNotFoundImage="simple" nzNotFoundContent="No child assets found"></nz-empty>
     </nz-card>
 
     <!-- Actions -->
@@ -1561,3 +1619,111 @@
     </nz-empty>
   </div>
 </div>
+
+<!-- Connector Management Modal -->
+<nz-modal 
+  [(nzVisible)]="isConnectorModalVisible"
+  [nzTitle]="isEditingConnector ? 'Edit Connector' : 'Add Connector'"
+  [nzOkText]="isEditingConnector ? 'Update' : 'Add'"
+  nzCancelText="Cancel"
+  (nzOnOk)="saveConnector()"
+  (nzOnCancel)="closeConnectorModal()"
+  nzWidth="600px">
+  
+  <ng-container *nzModalContent>
+    <form nzLayout="vertical">
+      <div nz-row [nzGutter]="16">
+        <div nz-col [nzSpan]="12">
+          <nz-form-item>
+            <nz-form-label nzRequired>Connector ID</nz-form-label>
+            <nz-form-control>
+              <input nz-input 
+                     [(ngModel)]="connectorForm.id" 
+                     name="connectorId"
+                     placeholder="Enter connector ID" />
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+        <div nz-col [nzSpan]="12">
+          <nz-form-item>
+            <nz-form-label>Serial Number</nz-form-label>
+            <nz-form-control>
+              <input nz-input 
+                     [(ngModel)]="connectorForm.serialNo" 
+                     name="serialNo"
+                     placeholder="Enter serial number" />
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+      </div>
+      
+      <div nz-row [nzGutter]="16">
+        <div nz-col [nzSpan]="12">
+          <nz-form-item>
+            <nz-form-label>Connector Format</nz-form-label>
+            <nz-form-control>
+              <input nz-input 
+                     [(ngModel)]="connectorForm.connectorFormat" 
+                     name="connectorFormat"
+                     placeholder="Enter connector format" />
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+        <div nz-col [nzSpan]="12">
+          <nz-form-item>
+            <nz-form-label nzRequired>Connector Type</nz-form-label>
+            <nz-form-control>
+              <nz-select [(ngModel)]="connectorForm.connectorType" 
+                         name="connectorType"
+                         nzPlaceHolder="Select connector type">
+                <nz-option *ngFor="let option of connectorTypeOptions" 
+                           [nzValue]="option.value" 
+                           [nzLabel]="option.label">
+                </nz-option>
+              </nz-select>
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+      </div>
+      
+      <div nz-row [nzGutter]="16">
+        <div nz-col [nzSpan]="12">
+          <nz-form-item>
+            <nz-form-label>Plug Type</nz-form-label>
+            <nz-form-control>
+              <input nz-input 
+                     [(ngModel)]="connectorForm.pluginType" 
+                     name="pluginType"
+                     placeholder="Enter plug type" />
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+        <div nz-col [nzSpan]="12">
+          <nz-form-item>
+            <nz-form-label>Parking Space</nz-form-label>
+            <nz-form-control>
+              <input nz-input 
+                     [(ngModel)]="connectorForm.parkingSpace" 
+                     name="parkingSpace"
+                     placeholder="Enter parking space" />
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+      </div>
+      
+      <div nz-row [nzGutter]="16">
+        <div nz-col [nzSpan]="12">
+          <nz-form-item>
+            <nz-form-label>Parking Space ID</nz-form-label>
+            <nz-form-control>
+              <input nz-input 
+                     [(ngModel)]="connectorForm.parkingSpaceId" 
+                     name="parkingSpaceId"
+                     placeholder="Enter parking space ID" />
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+      </div>
+    </form>
+  </ng-container>
+</nz-modal>

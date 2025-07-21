@@ -180,6 +180,18 @@ export class AssetDetailComponent implements OnInit {
     { label: 'None', value: 'None' }
   ];
 
+  // Connector management properties
+  connectorTypeOptions = [
+    { label: 'AC PlugIn', value: 'AC PlugIn' },
+    { label: 'DC PlugIn', value: 'DC PlugIn' }
+  ];
+
+  // Connector modal properties
+  isConnectorModalVisible = false;
+  connectorForm: any = {};
+  editingConnectorIndex: number = -1;
+  isEditingConnector = false;
+
   constructor(
     private route: ActivatedRoute,
     private router: Router,
@@ -745,6 +757,10 @@ export class AssetDetailComponent implements OnInit {
       // For EVSE assets, initialize customer-depot-location-chargepoint hierarchy
       if (this.asset.categoryName === 'EVSE') {
         this.initializeEvseHierarchy();
+        // Initialize connectors array if it doesn't exist
+        if (!this.editingAsset!.data.connectors) {
+          this.editingAsset!.data.connectors = [];
+        }
       }
     }
   }
@@ -1030,5 +1046,86 @@ export class AssetDetailComponent implements OnInit {
     // Find the chargepoint (parent)
     const chargepoint = this.allChargepoints.find(c => c.assetId === this.asset!.parentAssetId);
     return chargepoint?.name || 'N/A';
+  }
+
+  // Connector management methods
+  openAddConnectorModal(): void {
+    this.isEditingConnector = false;
+    this.editingConnectorIndex = -1;
+    this.connectorForm = {
+      id: '',
+      serialNo: '',
+      connectorFormat: '',
+      connectorType: '',
+      pluginType: '',
+      parkingSpace: '',
+      parkingSpaceId: ''
+    };
+    this.isConnectorModalVisible = true;
+  }
+
+  openEditConnectorModal(connector: any, index: number): void {
+    this.isEditingConnector = true;
+    this.editingConnectorIndex = index;
+    this.connectorForm = { ...connector }; // Create a copy
+    this.isConnectorModalVisible = true;
+  }
+
+  closeConnectorModal(): void {
+    this.isConnectorModalVisible = false;
+    this.connectorForm = {};
+    this.editingConnectorIndex = -1;
+    this.isEditingConnector = false;
+  }
+
+  saveConnector(): void {
+    if (!this.validateConnectorForm()) {
+      return;
+    }
+
+    // Initialize connectors array if it doesn't exist
+    if (!this.editingAsset!.data.connectors) {
+      this.editingAsset!.data.connectors = [];
+    }
+
+    if (this.isEditingConnector && this.editingConnectorIndex >= 0) {
+      // Update existing connector
+      this.editingAsset!.data.connectors[this.editingConnectorIndex] = { ...this.connectorForm };
+    } else {
+      // Add new connector
+      this.editingAsset!.data.connectors.push({ ...this.connectorForm });
+    }
+
+    this.closeConnectorModal();
+  }
+
+  deleteConnector(index: number): void {
+    // Show confirmation dialog
+    const isConfirmed = confirm('Are you sure you want to delete this connector? This action cannot be undone.');
+    
+    if (isConfirmed) {
+      if (this.editingAsset!.data.connectors) {
+        this.editingAsset!.data.connectors.splice(index, 1);
+      }
+    }
+  }
+
+  validateConnectorForm(): boolean {
+    if (!this.connectorForm.id || this.connectorForm.id.trim() === '') {
+      alert('Connector ID is required');
+      return false;
+    }
+    if (!this.connectorForm.connectorType || this.connectorForm.connectorType.trim() === '') {
+      alert('Connector Type is required');
+      return false;
+    }
+    return true;
+  }
+
+  getConnectors(): any[] {
+    if (this.isEditMode && this.editingAsset?.data?.connectors) {
+      return this.editingAsset.data.connectors;
+    }
+    return this.asset?.data?.connectors || [];
   }
 }
