@@ -1,0 +1,1563 @@
+<div class="asset-detail-container">
+  <!-- Loading State -->
+  <div *ngIf="loading" class="loading-container">
+    <nz-spin nzSize="large" nzTip="Loading asset details..."></nz-spin>
+  </div>
+
+  <!-- Asset Details -->
+  <div *ngIf="!loading && asset" class="asset-content">
+    <!-- Header -->
+    <div class="detail-header" style="margin-bottom: 24px;">
+      <!-- First Row: Back button (left) and Edit button (right) -->
+      <div class="header-controls" style="display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 16px; clear: both;">
+        <button nz-button nzType="default" (click)="goBack()" class="back-btn">
+          <i nz-icon nzType="arrow-left"></i>
+          Back to Assets
+        </button>
+        
+        <!-- Edit Controls (Customer and Depot) - positioned on the right -->
+        <div *ngIf="isEditableAsset()" class="edit-controls">
+          <button *ngIf="!isEditMode" nz-button nzType="primary" (click)="enableEditMode()">
+            <i nz-icon nzType="edit"></i> Edit {{ asset.categoryName }} Details
+          </button>
+          <div *ngIf="isEditMode" class="edit-actions" style="display: flex; gap: 8px;">
+            <button nz-button nzType="primary" (click)="saveAsset()" [nzLoading]="saving">
+              <i nz-icon nzType="save"></i> Save Changes
+            </button>
+            <button nz-button nzType="default" (click)="cancelEdit()" [disabled]="saving">
+              <i nz-icon nzType="close"></i> Cancel
+            </button>
+          </div>
+        </div>
+        <!-- Spacer to ensure nothing else appears on this row -->
+        <div *ngIf="!isEditableAsset()" style="width: 1px;"></div>
+      </div>
+      
+      <!-- Second Row: Asset name and category (completely separate row) -->
+      <div class="asset-title-row" style="display: block; width: 100%; clear: both;">
+        <div style="display: flex; align-items: center; gap: 16px;">
+          <h1 style="margin: 0; font-size: 24px; font-weight: 600;">{{ asset.name }}</h1>
+          <nz-tag [nzColor]="getCategoryColor(asset.categoryName)" class="category-tag" style="font-size: 14px;">
+            {{ asset.categoryName }}
+          </nz-tag>
+        </div>
+      </div>
+    </div>
+
+    <!-- Customer Asset View -->
+    <div *ngIf="asset.categoryName === 'Customer'" class="info-cards">
+
+      <!-- Summary -->
+      <nz-card nzTitle="Summary" class="info-card">
+        <div class="info-row">
+          <span class="label">Customer Name:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.name }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.name" placeholder="Customer Name" />
+        </div>
+        <div class="info-row">
+          <span class="label">Test Asset:</span>
+          <nz-tag *ngIf="!isEditMode" [nzColor]="asset.isTestAsset ? 'orange' : 'green'">
+            {{ asset.isTestAsset ? 'Yes' : 'No' }}
+          </nz-tag>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.isTestAsset" 
+                     placeholder="Select Test Asset"
+                     style="width: 120px;">
+            <nz-option *ngFor="let option of testAssetOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Status:</span>
+          <nz-tag *ngIf="!isEditMode" [nzColor]="asset.isDeleted ? 'red' : 'green'">
+            {{ asset.isDeleted ? 'Inactive' : 'Active' }}
+          </nz-tag>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.isDeleted" 
+                     placeholder="Select Status"
+                     style="width: 120px;">
+            <nz-option *ngFor="let option of statusOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Created at:</span>
+          <span class="value">{{ formatDate(asset.createdOn) }}</span>
+        </div>
+        <div class="info-row">
+          <span class="label">Last modified at:</span>
+          <span class="value">{{ formatDate(asset.lastModifiedOn) }}</span>
+        </div>
+      </nz-card>
+
+      <!-- Details -->
+      <nz-card nzTitle="Details" class="info-card">
+        <div class="info-row">
+          <span class="label">Customer ID:</span>
+          <div class="value-with-copy">
+            <span class="value asset-id clickable" 
+                  [title]="'Click to copy: ' + (asset.data?.id || asset.assetId)"
+                  (click)="copyToClipboard(asset.data?.id || asset.assetId)">
+              {{ asset.data?.id || asset.assetId }}
+            </span>
+            <i nz-icon nzType="copy" class="copy-icon" (click)="copyToClipboard(asset.data?.id || asset.assetId)"></i>
+          </div>
+        </div>
+        <div class="info-row">
+          <span class="label">Description:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.description || 'N/A' }}</span>
+          <textarea *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.description" 
+                    placeholder="Description" rows="3"></textarea>
+        </div>
+        <div class="info-row">
+          <span class="label">Email:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.email || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.email" 
+                 placeholder="Email" type="email" />
+        </div>
+        <div class="info-row">
+          <span class="label">Phone number:</span>
+          <span *ngIf="!isEditMode" class="value">{{ formatPhoneNumbers(asset.data?.phoneNos) || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.phoneNos" 
+                 placeholder="Phone number (with country code)" />
+        </div>
+        <div class="info-row">
+          <span class="label">Country:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.country || asset.data?.countryDetails?.name || 'N/A' }}</span>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.country" 
+                     placeholder="Select Country"
+                     (ngModelChange)="onCountryChange($event)"
+                     style="width: 200px;">
+            <nz-option *ngFor="let option of countryOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">State:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.state || 'N/A' }}</span>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.state" 
+                     placeholder="Select State"
+                     [nzDisabled]="availableStates.length === 0"
+                     style="width: 200px;">
+            <nz-option *ngFor="let option of availableStates" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Zipcode:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.zipcode || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.zipcode" placeholder="Zipcode" />
+        </div>
+        <div class="info-row">
+          <span class="label">Asset links:</span>
+          <span *ngIf="!isEditMode" class="value">{{ formatAssetLinks(asset.assetLinks) || 'N/A' }}</span>
+          <textarea *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.assetLinks" 
+                    placeholder="Asset links (JSON format)" rows="2"></textarea>
+        </div>
+      </nz-card>
+    </div>
+
+    <!-- Depot Asset View -->
+    <div *ngIf="asset.categoryName === 'Depot'" class="info-cards">
+      <!-- Summary -->
+      <nz-card nzTitle="Summary" class="info-card">
+        <div class="info-row">
+          <span class="label">Depot Name:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.name }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.name" placeholder="Depot Name" />
+        </div>
+        <div class="info-row">
+          <span class="label">Customer:</span>
+          <div *ngIf="!isEditMode">
+            <div *ngIf="asset.parentAssetId; else noParent" class="value-with-actions">
+              <div class="parent-asset-info">
+                <span class="value">{{ getParentAssetNameById(asset.parentAssetId) }}</span>
+                <div *ngIf="asset.parentAssetId && getParentAssetNameById(asset.parentAssetId) !== asset.parentAssetId" class="parent-id-small">
+                  <small class="text-muted">ID: {{ asset.parentAssetId }}</small>
+                </div>
+              </div>
+              <button nz-button nzType="link" nzSize="small" 
+                      (click)="navigateToAsset(asset.parentAssetId)"
+                      [title]="'View customer details'">
+                <i nz-icon nzType="arrow-up"></i> View Customer
+              </button>
+            </div>
+            <ng-template #noParent>
+              <span class="value text-muted">No Parent</span>
+            </ng-template>
+          </div>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.parentAssetId" 
+                     placeholder="Select Customer"
+                     style="width: 250px;">
+            <nz-option *ngFor="let customer of customers" 
+                       [nzValue]="customer.assetId" 
+                       [nzLabel]="customer.name">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Test Asset:</span>
+          <nz-tag *ngIf="!isEditMode" [nzColor]="asset.isTestAsset ? 'orange' : 'green'">
+            {{ asset.isTestAsset ? 'Yes' : 'No' }}
+          </nz-tag>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.isTestAsset" 
+                     placeholder="Select Test Asset"
+                     style="width: 120px;">
+            <nz-option *ngFor="let option of testAssetOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Status:</span>
+          <nz-tag *ngIf="!isEditMode" [nzColor]="asset.isDeleted ? 'red' : 'green'">
+            {{ asset.isDeleted ? 'Inactive' : 'Active' }}
+          </nz-tag>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.isDeleted" 
+                     placeholder="Select Status"
+                     style="width: 120px;">
+            <nz-option *ngFor="let option of statusOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Created at:</span>
+          <span class="value">{{ formatDate(asset.createdOn) }}</span>
+        </div>
+        <div class="info-row">
+          <span class="label">Last modified at:</span>
+          <span class="value">{{ formatDate(asset.lastModifiedOn) }}</span>
+        </div>
+      </nz-card>
+
+      <!-- Address -->
+      <nz-card nzTitle="Address" class="info-card">
+        <div class="info-row">
+          <span class="label">Address:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.address1 || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.address1" placeholder="Address" />
+        </div>
+        <div class="info-row">
+          <span class="label">City:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.city || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.city" placeholder="City" />
+        </div>
+        <div class="info-row">
+          <span class="label">Country:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.country || asset.data?.countryDetails?.name || 'N/A' }}</span>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.country" 
+                     placeholder="Select Country"
+                     (ngModelChange)="onCountryChange($event)"
+                     style="width: 200px;">
+            <nz-option *ngFor="let option of countryOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">State:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.state || 'N/A' }}</span>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.state" 
+                     placeholder="Select State"
+                     [nzDisabled]="availableStates.length === 0"
+                     style="width: 200px;">
+            <nz-option *ngFor="let option of availableStates" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Zipcode:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.zipcode || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.zipcode" placeholder="Zipcode" />
+        </div>
+        <div class="info-row">
+          <span class="label">Phone number:</span>
+          <span *ngIf="!isEditMode" class="value">{{ formatPhoneNumbers(asset.data?.phoneNos) || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.phoneNos" 
+                 placeholder="Phone number (with country code)" />
+        </div>
+        <div class="info-row">
+          <span class="label">Timezone:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.timezone || asset.data?.timezoneDetails?.name || 'N/A' }}</span>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.timezone" 
+                     placeholder="Select Timezone"
+                     style="width: 300px;">
+            <nz-option *ngFor="let option of getFilteredTimezones()" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+      </nz-card>
+
+      <!-- Contact Details -->
+      <nz-card nzTitle="Contact Details" class="info-card">
+        <div class="contact-section">
+          <h4>Primary Contact</h4>
+          <div class="info-row">
+            <span class="label">Name:</span>
+            <span *ngIf="!isEditMode" class="value">{{ asset.data?.primaryContactName || 'N/A' }}</span>
+            <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.primaryContactName" 
+                   placeholder="Primary Contact Name" />
+          </div>
+          <div class="info-row">
+            <span class="label">Email:</span>
+            <span *ngIf="!isEditMode" class="value">{{ asset.data?.primaryContactEmail || 'N/A' }}</span>
+            <div *ngIf="isEditMode">
+              <input nz-input 
+                     [(ngModel)]="editingAsset!.data.primaryContactEmail" 
+                     placeholder="Primary Contact Email" 
+                     type="email"
+                     pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$"
+                     #primaryEmail="ngModel"
+                     [class.ant-input-status-error]="primaryEmail.invalid && primaryEmail.touched" />
+              <div *ngIf="primaryEmail.invalid && primaryEmail.touched" style="color: #ff4d4f; font-size: 12px; margin-top: 4px;">
+                Please enter a valid email address
+              </div>
+            </div>
+          </div>
+          <div class="info-row">
+            <span class="label">Phone number:</span>
+            <span *ngIf="!isEditMode" class="value">{{ asset.data?.primaryContactPhone || 'N/A' }}</span>
+            <div *ngIf="isEditMode" style="display: flex; gap: 8px; align-items: center;">
+              <nz-input-group nzCompact style="display: flex;">
+                <input nz-input 
+                       [(ngModel)]="editingAsset!.data.primaryContactCountryCode" 
+                       placeholder="Country Code" 
+                       style="width: 100px;" />
+                <input nz-input 
+                       [(ngModel)]="editingAsset!.data.primaryContactNumber" 
+                       placeholder="Phone Number" 
+                       style="flex: 1;" />
+              </nz-input-group>
+            </div>
+          </div>
+        </div>
+        <div class="contact-section">
+          <h4>Secondary Contact</h4>
+          <div class="info-row">
+            <span class="label">Name:</span>
+            <span *ngIf="!isEditMode" class="value">{{ asset.data?.secondaryContactName || 'N/A' }}</span>
+            <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.secondaryContactName" 
+                   placeholder="Secondary Contact Name" />
+          </div>
+          <div class="info-row">
+            <span class="label">Email:</span>
+            <span *ngIf="!isEditMode" class="value">{{ asset.data?.secondaryContactEmail || 'N/A' }}</span>
+            <div *ngIf="isEditMode">
+              <input nz-input 
+                     [(ngModel)]="editingAsset!.data.secondaryContactEmail" 
+                     placeholder="Secondary Contact Email" 
+                     type="email"
+                     pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$"
+                     #secondaryEmail="ngModel"
+                     [class.ant-input-status-error]="secondaryEmail.invalid && secondaryEmail.touched" />
+              <div *ngIf="secondaryEmail.invalid && secondaryEmail.touched" style="color: #ff4d4f; font-size: 12px; margin-top: 4px;">
+                Please enter a valid email address
+              </div>
+            </div>
+          </div>
+          <div class="info-row">
+            <span class="label">Phone number:</span>
+            <span *ngIf="!isEditMode" class="value">{{ asset.data?.secondaryContactPhone || 'N/A' }}</span>
+            <div *ngIf="isEditMode" style="display: flex; gap: 8px; align-items: center;">
+              <nz-input-group nzCompact style="display: flex;">
+                <input nz-input 
+                       [(ngModel)]="editingAsset!.data.secondaryContactCountryCode" 
+                       placeholder="Country Code" 
+                       style="width: 100px;" />
+                <input nz-input 
+                       [(ngModel)]="editingAsset!.data.secondaryContactNumber" 
+                       placeholder="Phone Number" 
+                       style="flex: 1;" />
+              </nz-input-group>
+            </div>
+          </div>
+        </div>
+      </nz-card>
+
+      <!-- Configuration -->
+      <nz-card nzTitle="Configuration" class="info-card">
+        <div class="info-row">
+          <span class="label">Supply Voltage (V):</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.supplyVoltage || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.supplyVoltage" 
+                 placeholder="Supply Voltage" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Grid Connection (kW):</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.gridConnection || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.gridConnection" 
+                 placeholder="Grid Connection" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Local Generation (kW):</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.localGeneration || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.localGeneration" 
+                 placeholder="Local Generation" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Total Load Limit (kW):</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.totalLoadLimit || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.totalLoadLimit" 
+                 placeholder="Total Load Limit" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Primary Load Limit (kW):</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.primaryLoadLimit || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.primaryLoadLimit" 
+                 placeholder="Primary Load Limit" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Charging Load Limit (kW):</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.chargingLoadLimit || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.chargingLoadLimit" 
+                 placeholder="Charging Load Limit" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Energy Supplier:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.energySupplier || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.energySupplier" 
+                 placeholder="Energy Supplier" />
+        </div>
+        <div class="info-row">
+          <span class="label">Tariff ID:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.tariffID || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.tariffID" 
+                 placeholder="Tariff ID" />
+        </div>
+        <div class="info-row">
+          <span class="label">Off Hours Charging:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.chargingDuringNonOperatingHours || 'N/A' }}</span>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.chargingDuringNonOperatingHours" 
+                     placeholder="Select Off Hours Charging"
+                     style="width: 150px;">
+            <nz-option *ngFor="let option of offHoursChargingOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Geofence Coordinates:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.geoFenceCoordinates || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.geoFenceCoordinates" 
+                 placeholder="Geofence Coordinates" />
+        </div>
+        <div class="info-row">
+          <span class="label">Depot Radius (in meters):</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.depotRadius || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.depotRadius" 
+                 placeholder="Depot Radius" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Electrical Supply:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.electricalSupply || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.electricalSupply" 
+                 placeholder="Electrical Supply" />
+        </div>
+        <div class="info-row">
+          <span class="label">Allow Guest Charging:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.allowGuestCharging || 'N/A' }}</span>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.allowGuestCharging" 
+                     placeholder="Select Guest Charging"
+                     style="width: 150px;">
+            <nz-option *ngFor="let option of guestChargingOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+      </nz-card>
+    </div>
+
+    <!-- Location Asset View -->
+    <div *ngIf="asset.categoryName === 'Location'" class="info-cards">
+      <!-- Summary -->
+      <nz-card nzTitle="Summary" class="info-card">
+        <div class="info-row">
+          <span class="label">Location Name:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.name }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.name" placeholder="Location Name" />
+        </div>
+        <div class="info-row">
+          <span class="label">Customer Name:</span>
+          <div *ngIf="!isEditMode">
+            <span class="value">{{ getCustomerNameForLocation() }}</span>
+          </div>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.selectedCustomerId" 
+                     placeholder="Select Customer"
+                     (ngModelChange)="onLocationCustomerChange($event)"
+                     style="width: 250px;">
+            <nz-option *ngFor="let customer of customers" 
+                       [nzValue]="customer.assetId" 
+                       [nzLabel]="customer.name">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Depot Name:</span>
+          <div *ngIf="!isEditMode">
+            <div *ngIf="asset.parentAssetId; else noParent" class="value-with-actions">
+              <div class="parent-asset-info">
+                <span class="value">{{ getParentAssetNameById(asset.parentAssetId) }}</span>
+                <div *ngIf="asset.parentAssetId && getParentAssetNameById(asset.parentAssetId) !== asset.parentAssetId" class="parent-id-small">
+                  <small class="text-muted">ID: {{ asset.parentAssetId }}</small>
+                </div>
+              </div>
+              <button nz-button nzType="link" nzSize="small" 
+                      (click)="navigateToAsset(asset.parentAssetId)"
+                      [title]="'View depot details'">
+                <i nz-icon nzType="arrow-up"></i> View Depot
+              </button>
+            </div>
+            <ng-template #noParent>
+              <span class="value text-muted">No Parent</span>
+            </ng-template>
+          </div>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.selectedDepotId" 
+                     placeholder="Select Depot"
+                     (ngModelChange)="onLocationDepotChange($event)"
+                     [nzDisabled]="availableDepots.length === 0"
+                     style="width: 250px;">
+            <nz-option *ngFor="let depot of availableDepots" 
+                       [nzValue]="depot.assetId" 
+                       [nzLabel]="depot.name">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Test Asset:</span>
+          <nz-tag *ngIf="!isEditMode" [nzColor]="asset.isTestAsset ? 'orange' : 'green'">
+            {{ asset.isTestAsset ? 'Yes' : 'No' }}
+          </nz-tag>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.isTestAsset" 
+                     placeholder="Select Test Asset"
+                     style="width: 120px;">
+            <nz-option *ngFor="let option of testAssetOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Status:</span>
+          <nz-tag *ngIf="!isEditMode" [nzColor]="asset.isDeleted ? 'red' : 'green'">
+            {{ asset.isDeleted ? 'Inactive' : 'Active' }}
+          </nz-tag>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.isDeleted" 
+                     placeholder="Select Status"
+                     style="width: 120px;">
+            <nz-option *ngFor="let option of statusOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Created at:</span>
+          <span class="value">{{ formatDate(asset.createdOn) }}</span>
+        </div>
+        <div class="info-row">
+          <span class="label">Last modified at:</span>
+          <span class="value">{{ formatDate(asset.lastModifiedOn) }}</span>
+        </div>
+      </nz-card>
+
+      <!-- Address -->
+      <nz-card nzTitle="Address" class="info-card">
+        <div class="info-row">
+          <span class="label">Address:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.address1 || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.address1" placeholder="Address" />
+        </div>
+        <div class="info-row">
+          <span class="label">City:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.city || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.city" placeholder="City" />
+        </div>
+        <div class="info-row">
+          <span class="label">Country:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.country || asset.data?.countryDetails?.name || 'N/A' }}</span>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.country" 
+                     placeholder="Select Country"
+                     (ngModelChange)="onCountryChange($event)"
+                     style="width: 200px;">
+            <nz-option *ngFor="let option of countryOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">State:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.state || 'N/A' }}</span>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.state" 
+                     placeholder="Select State"
+                     [nzDisabled]="availableStates.length === 0"
+                     style="width: 200px;">
+            <nz-option *ngFor="let option of availableStates" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Zipcode:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.zipcode || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.zipcode" placeholder="Zipcode" />
+        </div>
+        <div class="info-row">
+          <span class="label">Phone number:</span>
+          <span *ngIf="!isEditMode" class="value">{{ formatPhoneNumbers(asset.data?.phoneNos) || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.phoneNos" 
+                 placeholder="Phone number (with country code)" />
+        </div>
+        <div class="info-row">
+          <span class="label">Email:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.email || 'N/A' }}</span>
+          <div *ngIf="isEditMode">
+            <input nz-input 
+                   [(ngModel)]="editingAsset!.data.email" 
+                   placeholder="Email Address" 
+                   type="email"
+                   pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$"
+                   #locationEmail="ngModel"
+                   [class.ant-input-status-error]="locationEmail.invalid && locationEmail.touched" />
+            <div *ngIf="locationEmail.invalid && locationEmail.touched" style="color: #ff4d4f; font-size: 12px; margin-top: 4px;">
+              Please enter a valid email address
+            </div>
+          </div>
+        </div>
+        <div class="info-row">
+          <span class="label">Latitude:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.latitude || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.latitude" 
+                 placeholder="Latitude" type="number" step="any" />
+        </div>
+        <div class="info-row">
+          <span class="label">Longitude:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.longitude || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.longitude" 
+                 placeholder="Longitude" type="number" step="any" />
+        </div>
+      </nz-card>
+
+      <!-- Configuration -->
+      <nz-card nzTitle="Configuration" class="info-card">
+        <div class="info-row">
+          <span class="label">Load limit (in kW):</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.loadLimit || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.loadLimit" 
+                 placeholder="Load Limit" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Charging during off hours:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.chargingDuringNonOperatingHours || 'N/A' }}</span>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.chargingDuringNonOperatingHours" 
+                     placeholder="Select Off Hours Charging"
+                     style="width: 150px;">
+            <nz-option *ngFor="let option of offHoursChargingOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Allow guest charging:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.allowGuestCharging || 'N/A' }}</span>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.allowGuestCharging" 
+                     placeholder="Select Guest Charging"
+                     style="width: 150px;">
+            <nz-option *ngFor="let option of guestChargingOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Asset links:</span>
+          <span *ngIf="!isEditMode" class="value">{{ formatAssetLinks(asset.assetLinks) || 'N/A' }}</span>
+          <textarea *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.assetLinks" 
+                    placeholder="Asset links (JSON format)" rows="2"></textarea>
+        </div>
+      </nz-card>
+    </div>
+
+    <!-- Chargepoint Asset View -->
+    <div *ngIf="asset.categoryName === 'Chargepoint'" class="info-cards">
+      <!-- Summary -->
+      <nz-card nzTitle="Summary" class="info-card">
+        <div class="info-row">
+          <span class="label">Chargepoint Name:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.name }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.name" placeholder="Chargepoint Name" />
+        </div>
+        <div class="info-row">
+          <span class="label">Customer Name:</span>
+          <div *ngIf="!isEditMode">
+            <span class="value">{{ getCustomerNameForChargepoint() }}</span>
+          </div>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.selectedCustomerId" 
+                     placeholder="Select Customer"
+                     (ngModelChange)="onChargepointCustomerChange($event)"
+                     style="width: 250px;">
+            <nz-option *ngFor="let customer of customers" 
+                       [nzValue]="customer.assetId" 
+                       [nzLabel]="customer.name">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Depot Name:</span>
+          <div *ngIf="!isEditMode">
+            <span class="value">{{ getDepotNameForChargepoint() }}</span>
+          </div>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.selectedDepotId" 
+                     placeholder="Select Depot"
+                     (ngModelChange)="onChargepointDepotChange($event)"
+                     [nzDisabled]="availableDepots.length === 0"
+                     style="width: 250px;">
+            <nz-option *ngFor="let depot of availableDepots" 
+                       [nzValue]="depot.assetId" 
+                       [nzLabel]="depot.name">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Location Name:</span>
+          <div *ngIf="!isEditMode">
+            <div *ngIf="asset.parentAssetId; else noParent" class="value-with-actions">
+              <div class="parent-asset-info">
+                <span class="value">{{ getParentAssetNameById(asset.parentAssetId) }}</span>
+                <div *ngIf="asset.parentAssetId && getParentAssetNameById(asset.parentAssetId) !== asset.parentAssetId" class="parent-id-small">
+                  <small class="text-muted">ID: {{ asset.parentAssetId }}</small>
+                </div>
+              </div>
+              <button nz-button nzType="link" nzSize="small" 
+                      (click)="navigateToAsset(asset.parentAssetId)"
+                      [title]="'View location details'">
+                <i nz-icon nzType="arrow-up"></i> View Location
+              </button>
+            </div>
+            <ng-template #noParent>
+              <span class="value text-muted">No Parent</span>
+            </ng-template>
+          </div>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.selectedLocationId" 
+                     placeholder="Select Location"
+                     (ngModelChange)="onChargepointLocationChange($event)"
+                     [nzDisabled]="availableLocations.length === 0"
+                     style="width: 250px;">
+            <nz-option *ngFor="let location of availableLocations" 
+                       [nzValue]="location.assetId" 
+                       [nzLabel]="location.name">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Test Asset:</span>
+          <nz-tag *ngIf="!isEditMode" [nzColor]="asset.isTestAsset ? 'orange' : 'green'">
+            {{ asset.isTestAsset ? 'Yes' : 'No' }}
+          </nz-tag>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.isTestAsset" 
+                     placeholder="Select Test Asset"
+                     style="width: 120px;">
+            <nz-option *ngFor="let option of testAssetOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Status:</span>
+          <nz-tag *ngIf="!isEditMode" [nzColor]="asset.isDeleted ? 'red' : 'green'">
+            {{ asset.isDeleted ? 'Inactive' : 'Active' }}
+          </nz-tag>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.isDeleted" 
+                     placeholder="Select Status"
+                     style="width: 120px;">
+            <nz-option *ngFor="let option of statusOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Created at:</span>
+          <span class="value">{{ formatDate(asset.createdOn) }}</span>
+        </div>
+        <div class="info-row">
+          <span class="label">Last modified at:</span>
+          <span class="value">{{ formatDate(asset.lastModifiedOn) }}</span>
+        </div>
+      </nz-card>
+
+      <!-- Details -->
+      <nz-card nzTitle="Details" class="info-card">
+        <div class="info-row">
+          <span class="label">Manufacturer:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.manufacturer || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.manufacturer" placeholder="Manufacturer" />
+        </div>
+        <div class="info-row">
+          <span class="label">Model:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.model || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.model" placeholder="Model" />
+        </div>
+        <div class="info-row">
+          <span class="label">Chargepoint Type:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.type || 'N/A' }}</span>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.type" 
+                     placeholder="Select Type"
+                     style="width: 120px;">
+            <nz-option *ngFor="let option of chargepointTypeOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">OCPP URL:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.OCPPURL || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.OCPPURL" placeholder="OCPP URL" />
+        </div>
+        <div class="info-row">
+          <span class="label">Status:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.status || 'N/A' }}</span>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.status" 
+                     placeholder="Select Status"
+                     style="width: 180px;">
+            <nz-option *ngFor="let option of chargepointStatusOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Commissioning date:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.commissioningDate ? formatDate(asset.data.commissioningDate) : 'N/A' }}</span>
+          <nz-date-picker *ngIf="isEditMode" 
+                          [(ngModel)]="editingAsset!.data.commissioningDate" 
+                          placeholder="Select commissioning date"
+                          nzFormat="yyyy-MM-dd"
+                          nzAllowClear="true"
+                          style="width: 200px;">
+          </nz-date-picker>
+        </div>
+        <div class="info-row">
+          <span class="label">Latitude:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.latitude || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.latitude" 
+                 placeholder="Latitude" type="number" step="any" />
+        </div>
+        <div class="info-row">
+          <span class="label">Longitude:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.longitude || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.longitude" 
+                 placeholder="Longitude" type="number" step="any" />
+        </div>
+        <div class="info-row">
+          <span class="label">Serial number:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.serialNo || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.serialNo" placeholder="Serial Number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Firmware version:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.firmwareVersion || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.firmwareVersion" placeholder="Firmware Version" />
+        </div>
+        <div class="info-row">
+          <span class="label">Charging location type:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.charger_location_type || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.charger_location_type" placeholder="Charging Location Type" />
+        </div>
+        <div class="info-row">
+          <span class="label">LCFS FSE ID:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.LCFS_FSE_ID || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.LCFS_FSE_ID" placeholder="LCFS FSE ID" />
+        </div>
+        <div class="info-row">
+          <span class="label">Number of phases:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.phases || 'N/A' }}</span>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.phases" 
+                     placeholder="Select Phases"
+                     style="width: 120px;">
+            <nz-option *ngFor="let option of phasesOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Authorization:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.authorizationState ? 'Required' : 'Not Required' }}</span>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.authorizationState" 
+                     placeholder="Select Authorization"
+                     style="width: 150px;">
+            <nz-option *ngFor="let option of authorizationOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+      </nz-card>
+
+      <!-- Configuration -->
+      <nz-card nzTitle="Configuration" class="info-card">
+        <div class="info-row">
+          <span class="label">Number of EVSEs:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.numberOfEVSE || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.numberOfEVSE" 
+                 placeholder="Number of EVSEs" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Number of Power Blocks:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.noOfPowerBlocks || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.noOfPowerBlocks" 
+                 placeholder="Number of Power Blocks" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Nominal voltage (V):</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.nominalVoltage || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.nominalVoltage" 
+                 placeholder="Nominal Voltage" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Nominal current (A):</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.nominalCurrent || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.nominalCurrent" 
+                 placeholder="Nominal Current" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Maximum current (A):</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.maxCurrent || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.maxCurrent" 
+                 placeholder="Maximum Current" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Efficiency (%):</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.efficiency || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.efficiency" 
+                 placeholder="Efficiency" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Maximum power (kW):</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.maxPower || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.maxPower" 
+                 placeholder="Maximum Power" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Power factor:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.powerFactor || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.powerFactor" 
+                 placeholder="Power Factor" type="number" step="0.01" />
+        </div>
+        <div class="info-row">
+          <span class="label">Power block output (kW):</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.powerBlockOutput || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.powerBlockOutput" 
+                 placeholder="Power Block Output" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Charging rate unit:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.chargingRateUnit || 'N/A' }}</span>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.chargingRateUnit" 
+                     placeholder="Select Unit"
+                     style="width: 120px;">
+            <nz-option *ngFor="let option of chargingRateUnitOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Rated power (kW):</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.ratedPowerKw || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.ratedPowerKw" 
+                 placeholder="Rated Power" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Minimum input power (kW):</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.inputPowerMinimum || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.inputPowerMinimum" 
+                 placeholder="Minimum Input Power" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Maximum input power (kW):</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.inputPowerMaximum || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.inputPowerMaximum" 
+                 placeholder="Maximum Input Power" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Minimum input voltage (V):</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.inputVoltageMinimum || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.inputVoltageMinimum" 
+                 placeholder="Minimum Input Voltage" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Maximum input voltage (V):</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.inputVoltageMaximum || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.inputVoltageMaximum" 
+                 placeholder="Maximum Input Voltage" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Minimum input current (A):</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.inputCurrentMinimum || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.inputCurrentMinimum" 
+                 placeholder="Minimum Input Current" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Maximum input current (A):</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.inputCurrentMaximum || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.inputCurrentMaximum" 
+                 placeholder="Maximum Input Current" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Asset links:</span>
+          <span *ngIf="!isEditMode" class="value">{{ formatAssetLinks(asset.assetLinks) || 'N/A' }}</span>
+          <textarea *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.assetLinks" 
+                    placeholder="Asset links (JSON format)" rows="2"></textarea>
+        </div>
+      </nz-card>
+    </div>
+
+    <!-- EVSE Asset View -->
+    <div *ngIf="asset.categoryName === 'EVSE'" class="info-cards">
+      <!-- Summary -->
+      <nz-card nzTitle="Summary" class="info-card">
+        <div class="info-row">
+          <span class="label">EVSE Name:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.name }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.name" placeholder="EVSE Name" />
+        </div>
+        <div class="info-row">
+          <span class="label">Customer Name:</span>
+          <span *ngIf="!isEditMode" class="value">{{ getCustomerNameForEvse() }}</span>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.selectedCustomerId" 
+                     placeholder="Select Customer"
+                     style="width: 200px;"
+                     (ngModelChange)="onEvseCustomerChange($event)">
+            <nz-option *ngFor="let customer of customers" 
+                       [nzValue]="customer.assetId" 
+                       [nzLabel]="customer.name">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Depot Name:</span>
+          <span *ngIf="!isEditMode" class="value">{{ getDepotNameForEvse() }}</span>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.selectedDepotId" 
+                     placeholder="Select Depot"
+                     style="width: 200px;"
+                     (ngModelChange)="onEvseDepotChange($event)">
+            <nz-option *ngFor="let depot of availableDepots" 
+                       [nzValue]="depot.assetId" 
+                       [nzLabel]="depot.name">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Location Name:</span>
+          <span *ngIf="!isEditMode" class="value">{{ getLocationNameForEvse() }}</span>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.selectedLocationId" 
+                     placeholder="Select Location"
+                     style="width: 200px;"
+                     (ngModelChange)="onEvseLocationChange($event)">
+            <nz-option *ngFor="let location of availableLocations" 
+                       [nzValue]="location.assetId" 
+                       [nzLabel]="location.name">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Chargepoint Name:</span>
+          <span *ngIf="!isEditMode" class="value">{{ getChargepointNameForEvse() }}</span>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.selectedChargepointId" 
+                     placeholder="Select Chargepoint"
+                     style="width: 200px;"
+                     (ngModelChange)="onEvseChargepointChange($event)">
+            <nz-option *ngFor="let chargepoint of availableChargepoints" 
+                       [nzValue]="chargepoint.assetId" 
+                       [nzLabel]="chargepoint.name">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Test Asset:</span>
+          <nz-tag *ngIf="!isEditMode" [nzColor]="asset.isTestAsset ? 'orange' : 'blue'">
+            {{ asset.isTestAsset ? 'Yes' : 'No' }}
+          </nz-tag>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.isTestAsset" 
+                     placeholder="Select Test Asset"
+                     style="width: 120px;">
+            <nz-option *ngFor="let option of testAssetOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Status:</span>
+          <nz-tag *ngIf="!isEditMode" [nzColor]="asset.isDeleted ? 'red' : 'green'">
+            {{ asset.isDeleted ? 'Inactive' : 'Active' }}
+          </nz-tag>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.isDeleted" 
+                     placeholder="Select Status"
+                     style="width: 120px;">
+            <nz-option *ngFor="let option of statusOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Created at:</span>
+          <span class="value">{{ formatDate(asset.createdOn) }}</span>
+        </div>
+        <div class="info-row">
+          <span class="label">Last modified at:</span>
+          <span class="value">{{ formatDate(asset.lastModifiedOn) }}</span>
+        </div>
+      </nz-card>
+
+      <!-- Details -->
+      <nz-card nzTitle="Details" class="info-card">
+        <div class="info-row">
+          <span class="label">Manufacturer:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.manufacturer || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.manufacturer" placeholder="Manufacturer" />
+        </div>
+        <div class="info-row">
+          <span class="label">Model:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.model || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.model" placeholder="Model" />
+        </div>
+        <div class="info-row">
+          <span class="label">EVSE Type:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.type || 'N/A' }}</span>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.type" 
+                     placeholder="Select Type"
+                     style="width: 140px;">
+            <nz-option *ngFor="let option of evseTypeOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Status:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.status || 'N/A' }}</span>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.status" 
+                     placeholder="Select Status"
+                     style="width: 180px;">
+            <nz-option *ngFor="let option of evseStatusOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="info-row">
+          <span class="label">Commissioning date:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.commissioningDate ? formatDate(asset.data.commissioningDate) : 'N/A' }}</span>
+          <nz-date-picker *ngIf="isEditMode" 
+                          [(ngModel)]="editingAsset!.data.commissioningDate" 
+                          placeholder="Select commissioning date"
+                          nzFormat="yyyy-MM-dd"
+                          nzAllowClear="true"
+                          style="width: 200px;">
+          </nz-date-picker>
+        </div>
+        <div class="info-row">
+          <span class="label">Latitude:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.latitude || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.latitude" 
+                 placeholder="Latitude" type="number" step="any" />
+        </div>
+        <div class="info-row">
+          <span class="label">Longitude:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.longitude || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.longitude" 
+                 placeholder="Longitude" type="number" step="any" />
+        </div>
+        <div class="info-row">
+          <span class="label">Serial number:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.serialNo || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.serialNo" placeholder="Serial number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Firmware version:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.firmwareVersion || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.firmwareVersion" placeholder="Firmware version" />
+        </div>
+        <div class="info-row">
+          <span class="label">Authorizations Supported:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.authorizationsSupported || 'N/A' }}</span>
+          <nz-select *ngIf="isEditMode" 
+                     [(ngModel)]="editingAsset!.data.authorizationsSupported" 
+                     placeholder="Select Authorization"
+                     style="width: 150px;">
+            <nz-option *ngFor="let option of authorizationsSupportedOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+      </nz-card>
+
+      <!-- Configuration -->
+      <nz-card nzTitle="Configuration" class="info-card">
+        <div class="info-row">
+          <span class="label">Nominal voltage (V):</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.nominalVoltage || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.nominalVoltage" 
+                 placeholder="Nominal voltage" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Maximum current (A):</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.maxCurrent || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.maxCurrent" 
+                 placeholder="Maximum current" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Efficiency (%):</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.efficiency || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.efficiency" 
+                 placeholder="Efficiency" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Maximum power (kW):</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.maxPower || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.maxPower" 
+                 placeholder="Maximum power" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Power factor:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.powerFactor || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.powerFactor" 
+                 placeholder="Power factor" type="number" step="0.01" />
+        </div>
+        <div class="info-row">
+          <span class="label">Power block output (kW):</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.powerBlockOutput || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.powerBlockOutput" 
+                 placeholder="Power block output" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Minimum input power:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.inputPowerMinimum || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.inputPowerMinimum" 
+                 placeholder="Minimum input power" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Minimum output power:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.outputPowerMinimum || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.outputPowerMinimum" 
+                 placeholder="Minimum output power" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Minimum input voltage:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.inputVoltageMinimum || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.inputVoltageMinimum" 
+                 placeholder="Minimum input voltage" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Minimum output voltage:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.outputVoltageMinimum || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.outputVoltageMinimum" 
+                 placeholder="Minimum output voltage" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Minimum input current:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.inputCurrentMinimum || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.inputCurrentMinimum" 
+                 placeholder="Minimum input current" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Minimum output current:</span>
+          <span *ngIf="!isEditMode" class="value">{{ asset.data?.outputCurrentMinimum || 'N/A' }}</span>
+          <input *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.outputCurrentMinimum" 
+                 placeholder="Minimum output current" type="number" />
+        </div>
+        <div class="info-row">
+          <span class="label">Asset links:</span>
+          <span *ngIf="!isEditMode" class="value">{{ formatAssetLinks(asset.data?.assetLinks) || 'N/A' }}</span>
+          <textarea *ngIf="isEditMode" nz-input [(ngModel)]="editingAsset!.data.assetLinks" 
+                    placeholder="Asset links (JSON format)" rows="2"></textarea>
+        </div>
+      </nz-card>
+    </div>
+
+    <!-- Default Asset View (for other categories) -->
+    <div *ngIf="asset.categoryName !== 'Customer' && asset.categoryName !== 'Depot' && asset.categoryName !== 'Location' && asset.categoryName !== 'Chargepoint' && asset.categoryName !== 'EVSE'" class="info-cards">
+      <!-- Basic Information -->
+      <nz-card nzTitle="Basic Information" class="info-card">
+        <div class="info-row">
+          <span class="label">Asset ID:</span>
+          <div class="value-with-copy">
+            <span class="value asset-id clickable" 
+                  [title]="'Click to copy: ' + asset.assetId"
+                  (click)="copyToClipboard(asset.assetId)">
+              {{ asset.assetId }}
+            </span>
+            <i nz-icon nzType="copy" 
+               class="copy-icon"
+               [title]="'Copy Asset ID'"
+               (click)="copyToClipboard(asset.assetId)">
+            </i>
+          </div>
+        </div>
+        <div class="info-row">
+          <span class="label">Parent Asset:</span>
+          <div *ngIf="asset.parentAssetId; else noParent" class="value-with-actions">
+            <div class="value-with-copy">
+              <span class="value asset-id clickable" 
+                    [title]="'Click to copy: ' + asset.parentAssetId"
+                    (click)="copyToClipboard(asset.parentAssetId)">
+                {{ asset.parentAssetId }}
+              </span>
+              <i nz-icon nzType="copy" 
+                 class="copy-icon"
+                 [title]="'Copy Parent Asset ID'"
+                 (click)="copyToClipboard(asset.parentAssetId)">
+              </i>
+            </div>
+            <button nz-button nzType="link" nzSize="small" 
+                    (click)="navigateToAsset(asset.parentAssetId)"
+                    [title]="'View parent asset details'">
+              <i nz-icon nzType="arrow-up"></i> View Parent
+            </button>
+          </div>
+          <ng-template #noParent>
+            <span class="value text-muted">Root Asset</span>
+          </ng-template>
+        </div>
+        <div class="info-row">
+          <span class="label">Category:</span>
+          <span class="value">{{ asset.categoryName }}</span>
+        </div>
+        <div class="info-row">
+          <span class="label">Operation Type:</span>
+          <span class="value">{{ asset.operationType }}</span>
+        </div>
+        <div class="info-row">
+          <span class="label">Test Asset:</span>
+          <nz-tag [nzColor]="asset.isTestAsset ? 'orange' : 'green'">
+            {{ asset.isTestAsset ? 'Yes' : 'No' }}
+          </nz-tag>
+        </div>
+      </nz-card>
+
+      <!-- Timestamps -->
+      <nz-card nzTitle="Timeline" class="info-card">
+        <div class="info-row">
+          <span class="label">Created On:</span>
+          <span class="value">{{ formatDate(asset.createdOn) }}</span>
+        </div>
+        <div class="info-row">
+          <span class="label">Last Modified:</span>
+          <span class="value">{{ formatDate(asset.lastModifiedOn) }}</span>
+        </div>
+        <div class="info-row">
+          <span class="label">Created By:</span>
+          <span class="value">{{ asset.createdBy?.name || 'Unknown' }}</span>
+        </div>
+        <div class="info-row">
+          <span class="label">ETag:</span>
+          <span class="value asset-id">{{ asset.etag }}</span>
+        </div>
+      </nz-card>
+
+      <!-- Asset Data -->
+      <nz-card nzTitle="Asset Data" class="data-card">
+        <div *ngIf="getDataEntries().length > 0; else noData" class="data-grid">
+          <div *ngFor="let entry of getDataEntries()" class="data-item">
+            <div class="data-key">{{ entry.key }}</div>
+            <div class="data-value">
+              <span [ngClass]="getValueClass(entry.value)">
+                {{ formatValue(entry.value) }}
+              </span>
+            </div>
+          </div>
+        </div>
+        
+        <ng-template #noData>
+          <div class="no-data">
+            <nz-empty 
+              nzNotFoundImage="simple"
+              nzNotFoundContent="No additional data available for this asset"
+            ></nz-empty>
+          </div>
+        </ng-template>
+      </nz-card>
+    </div>
+
+    <!-- Child Assets Table -->
+    <nz-card [nzTitle]="asset.categoryName === 'EVSE' ? 'Connectors' : 'Child Assets'" class="children-card" *ngIf="childAssets.length > 0">
+      <!-- Search and Filter Controls -->
+      <div class="child-assets-controls" style="margin-bottom: 16px; display: flex; gap: 16px; align-items: center;">
+        <nz-input-group nzPrefixIcon="search" style="width: 300px;">
+          <input nz-input 
+                 placeholder="Search by name, ID, or category" 
+                 [(ngModel)]="childSearchTerm"
+                 (ngModelChange)="onChildSearchChange()" />
+        </nz-input-group>
+        
+        <nz-select [(ngModel)]="selectedChildCategory" 
+                   nzPlaceHolder="Filter by category"
+                   nzAllowClear
+                   (ngModelChange)="onChildCategoryChange()"
+                   style="width: 200px;">
+          <nz-option *ngFor="let category of childCategories" 
+                     [nzValue]="category" 
+                     [nzLabel]="category">
+          </nz-option>
+        </nz-select>
+        
+        <button nz-button nzType="default" (click)="clearChildFilters()">
+          <i nz-icon nzType="clear"></i> Clear Filters
+        </button>
+        
+        <span class="results-count" style="margin-left: auto; color: #666;">
+          Showing {{ filteredChildAssets.length }} of {{ childAssets.length }} assets
+        </span>
+      </div>
+
+      <!-- Assets Table -->
+      <nz-table #childAssetsTable 
+                [nzData]="filteredChildAssets" 
+                [nzPageSize]="10" 
+                [nzShowSizeChanger]="true"
+                [nzPageSizeOptions]="[10, 20, 50]"
+                nzShowPagination="true"
+                nzSize="middle">
+        <thead>
+          <tr>
+            <th nzWidth="120px">Category</th>
+            <th>Name</th>
+            <th nzWidth="200px">Asset ID</th>
+            <th nzWidth="150px">Created Date</th>
+            <th nzWidth="100px">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let child of childAssetsTable.data">
+            <td>
+              <nz-tag [nzColor]="getCategoryColor(child.categoryName)" class="child-category">
+                {{ child.categoryName }}
+              </nz-tag>
+            </td>
+            <td>
+              <span class="child-name">{{ child.name }}</span>
+            </td>
+            <td>
+              <span class="asset-id clickable" 
+                    [title]="'Click to copy: ' + child.assetId"
+                    (click)="copyToClipboard(child.assetId)">
+                {{ child.assetId }}
+              </span>
+              <i nz-icon nzType="copy" 
+                 class="copy-icon"
+                 style="margin-left: 8px; cursor: pointer; color: #1890ff;"
+                 [title]="'Copy Asset ID'"
+                 (click)="copyToClipboard(child.assetId)">
+              </i>
+            </td>
+            <td>
+              {{ formatDate(child.createdOn) | slice:0:10 }}
+            </td>
+            <td>
+              <button nz-button nzType="link" nzSize="small" 
+                      (click)="navigateToAsset(child.assetId)"
+                      [title]="'View asset details'">
+                <i nz-icon nzType="eye"></i> View
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </nz-table>
+    </nz-card>
+
+    <!-- No Child Assets Message -->
+    <nz-card [nzTitle]="asset.categoryName === 'EVSE' ? 'Connectors' : 'Child Assets'" class="children-card" *ngIf="childAssets.length === 0">
+      <nz-empty nzNotFoundImage="simple" [nzNotFoundContent]="asset.categoryName === 'EVSE' ? 'No connectors found' : 'No child assets found'"></nz-empty>
+    </nz-card>
+
+    <!-- Actions -->
+    <div class="actions">
+      <!-- Edit button only shows for non-Customer assets (Customer has its own edit controls) -->
+      <button *ngIf="!isCustomerAsset()" nz-button nzType="primary" (click)="editAsset()" [disabled]="true">
+        <i nz-icon nzType="edit"></i> Edit Asset
+      </button>
+      <button nz-button nzType="default" (click)="viewInHierarchy()">
+        <i nz-icon nzType="apartment"></i> View in Hierarchy
+      </button>
+      <button nz-button nzType="default" (click)="refreshAsset()">
+        <i nz-icon nzType="reload"></i> Refresh
+      </button>
+      <button nz-button nzType="default" (click)="downloadAssetData()" *ngIf="asset">
+        <i nz-icon nzType="download"></i> Export Data
+      </button>
+    </div>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="!loading && !asset" class="error-state">
+    <nz-empty 
+      nzNotFoundImage="404"
+      nzNotFoundContent="Asset not found"
+    >
+      <button nz-button nzType="primary" (click)="goBack()">Back to Assets</button>
+    </nz-empty>
+  </div>
+</div>

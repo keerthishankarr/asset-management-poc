@@ -1,0 +1,1034 @@
+import { Component, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { AssetService, Asset } from '../../services/asset.service';
+
+@Component({
+  selector: 'app-asset-detail',
+  templateUrl: './asset-detail.component.html',
+  styleUrls: ['./asset-detail.component.scss']
+})
+export class AssetDetailComponent implements OnInit {
+  asset: Asset | null = null;
+  loading = false;
+  assetId: string;
+  childAssets: Asset[] = [];
+  
+  // Edit mode properties
+  isEditMode = false;
+  editingAsset: Asset | null = null;
+  saving = false;
+  
+  // Child assets table properties
+  filteredChildAssets: Asset[] = [];
+  childSearchTerm = '';
+  selectedChildCategory = '';
+  childCategories: string[] = [];
+  
+  // Parent asset mapping for dynamic lookup
+  parentAssetMap: Map<string, string> = new Map();
+  
+  // Customers for dropdown
+  customers: Asset[] = [];
+  
+  // Depots for Location edit (filtered by customer)
+  availableDepots: Asset[] = [];
+  allDepots: Asset[] = [];
+  
+  // Locations for Chargepoint edit (filtered by depot)
+  availableLocations: Asset[] = [];
+  allLocations: Asset[] = [];
+  
+  // Chargepoints for EVSE edit (filtered by location)
+  availableChargepoints: Asset[] = [];
+  allChargepoints: Asset[] = [];
+  
+  // Form options for editing
+  testAssetOptions = [
+    { label: 'Yes', value: true },
+    { label: 'No', value: false }
+  ];
+  
+  statusOptions = [
+    { label: 'Active', value: false },
+    { label: 'Inactive', value: true }
+  ];
+  
+  countryOptions = [
+    { label: 'United States', value: 'US' },
+    { label: 'Canada', value: 'CA' },
+    { label: 'Mexico', value: 'MX' }
+  ];
+  
+  stateOptions: { [key: string]: { label: string; value: string }[] } = {
+    'US': [
+      { label: 'California', value: 'CA' },
+      { label: 'Texas', value: 'TX' },
+      { label: 'New York', value: 'NY' },
+      { label: 'Florida', value: 'FL' },
+      { label: 'Illinois', value: 'IL' },
+      { label: 'Pennsylvania', value: 'PA' },
+      { label: 'Ohio', value: 'OH' },
+      { label: 'Georgia', value: 'GA' },
+      { label: 'North Carolina', value: 'NC' },
+      { label: 'Michigan', value: 'MI' }
+    ],
+    'CA': [
+      { label: 'Ontario', value: 'ON' },
+      { label: 'Quebec', value: 'QC' },
+      { label: 'British Columbia', value: 'BC' },
+      { label: 'Alberta', value: 'AB' },
+      { label: 'Manitoba', value: 'MB' },
+      { label: 'Saskatchewan', value: 'SK' },
+      { label: 'Nova Scotia', value: 'NS' },
+      { label: 'New Brunswick', value: 'NB' },
+      { label: 'Newfoundland and Labrador', value: 'NL' },
+      { label: 'Prince Edward Island', value: 'PE' }
+    ],
+    'MX': [
+      { label: 'Aguascalientes', value: 'AGU' },
+      { label: 'Baja California', value: 'BCN' },
+      { label: 'Baja California Sur', value: 'BCS' },
+      { label: 'Campeche', value: 'CAM' },
+      { label: 'Chiapas', value: 'CHP' },
+      { label: 'Chihuahua', value: 'CHH' },
+      { label: 'Mexico City', value: 'CMX' },
+      { label: 'Coahuila', value: 'COA' },
+      { label: 'Colima', value: 'COL' },
+      { label: 'Durango', value: 'DUR' }
+    ]
+  };
+  
+  availableStates: { label: string; value: string }[] = [];
+  
+  // Timezone options for US, Canada, and Mexico
+  timezoneOptions = [
+    // US Timezones
+    { label: 'Eastern Standard Time (EST)', value: 'America/New_York', country: 'US' },
+    { label: 'Central Standard Time (CST)', value: 'America/Chicago', country: 'US' },
+    { label: 'Mountain Standard Time (MST)', value: 'America/Denver', country: 'US' },
+    { label: 'Pacific Standard Time (PST)', value: 'America/Los_Angeles', country: 'US' },
+    { label: 'Alaska Standard Time (AKST)', value: 'America/Anchorage', country: 'US' },
+    { label: 'Hawaii Standard Time (HST)', value: 'Pacific/Honolulu', country: 'US' },
+    // Canada Timezones
+    { label: 'Atlantic Standard Time (AST)', value: 'America/Halifax', country: 'CA' },
+    { label: 'Eastern Standard Time (EST) - Toronto', value: 'America/Toronto', country: 'CA' },
+    { label: 'Central Standard Time (CST) - Winnipeg', value: 'America/Winnipeg', country: 'CA' },
+    { label: 'Mountain Standard Time (MST) - Calgary', value: 'America/Calgary', country: 'CA' },
+    { label: 'Pacific Standard Time (PST) - Vancouver', value: 'America/Vancouver', country: 'CA' },
+    // Mexico Timezones
+    { label: 'Mexico Central Time', value: 'America/Mexico_City', country: 'MX' },
+    { label: 'Mexico Pacific Time', value: 'America/Mazatlan', country: 'MX' },
+    { label: 'Mexico Mountain Time', value: 'America/Chihuahua', country: 'MX' }
+  ];
+  
+  // Off hours charging options
+  offHoursChargingOptions = [
+    { label: 'Allowed', value: 'Allowed' },
+    { label: 'Not Allowed', value: 'Not Allowed' }
+  ];
+  
+  // Guest charging options
+  guestChargingOptions = [
+    { label: 'Allowed', value: 'Allowed' },
+    { label: 'Not Allowed', value: 'Not Allowed' }
+  ];
+  
+  // Chargepoint-specific options
+  chargepointTypeOptions = [
+    { label: 'AC', value: 'AC' },
+    { label: 'DC', value: 'DC' }
+  ];
+  
+  chargepointStatusOptions = [
+    { label: 'Not Commissioned', value: 'Not Commissioned' },
+    { label: 'Commissioned', value: 'Commissioned' },
+    { label: 'Decommissioned', value: 'Decommissioned' }
+  ];
+  
+  phasesOptions = [
+    { label: '1', value: 1 },
+    { label: '3', value: 3 }
+  ];
+  
+  authorizationOptions = [
+    { label: 'Required', value: true },
+    { label: 'Not Required', value: false }
+  ];
+  
+  chargingRateUnitOptions = [
+    { label: 'W', value: 'W' },
+    { label: 'A', value: 'A' }
+  ];
+
+  // EVSE-specific options
+  evseTypeOptions = [
+    { label: 'AC Type 1', value: 'AC Type 1' },
+    { label: 'CHAdeMO', value: 'CHAdeMO' },
+    { label: 'CCS Type 1', value: 'CCS Type 1' }
+  ];
+
+  evseStatusOptions = [
+    { label: 'Not Commissioned', value: 'Not Commissioned' },
+    { label: 'Commissioned', value: 'Commissioned' },
+    { label: 'Decommissioned', value: 'Decommissioned' }
+  ];
+
+  authorizationsSupportedOptions = [
+    { label: 'Auto Charge', value: 'Auto Charge' },
+    { label: 'RFID', value: 'RFID' },
+    { label: 'Plug N Charge', value: 'Plug N Charge' },
+    { label: 'None', value: 'None' }
+  ];
+
+  constructor(
+    private route: ActivatedRoute,
+    private router: Router,
+    private assetService: AssetService
+  ) {
+    this.assetId = this.route.snapshot.paramMap.get('id') || '';
+  }
+
+  ngOnInit(): void {
+    this.loadAllAssetsForMapping(); // Load parent asset mapping first
+    this.loadCustomers(); // Load customers for dropdown
+    this.loadDepots(); // Load depots for Location edit
+    this.loadLocations(); // Load locations for Chargepoint edit
+    this.loadChargepoints(); // Load chargepoints for EVSE edit
+    this.loadAsset();
+  }
+
+  loadAsset(): void {
+    if (!this.assetId) return;
+    
+    this.loading = true;
+    this.assetService.getAssetById(this.assetId)
+      .subscribe({
+        next: (asset: Asset) => {
+          this.asset = asset;
+          this.loadChildAssets();
+          this.loading = false;
+        },
+        error: (error) => {
+          console.error('Error loading asset:', error);
+          this.asset = null;
+          this.loading = false;
+        }
+      });
+  }
+
+  // Child assets filtering methods
+  filterChildAssets(): void {
+    let filtered = [...this.childAssets];
+    
+    // Apply search filter
+    if (this.childSearchTerm.trim()) {
+      const searchTerm = this.childSearchTerm.toLowerCase();
+      filtered = filtered.filter(asset => 
+        asset.name.toLowerCase().includes(searchTerm) ||
+        asset.assetId.toLowerCase().includes(searchTerm) ||
+        asset.categoryName.toLowerCase().includes(searchTerm)
+      );
+    }
+    
+    // Apply category filter
+    if (this.selectedChildCategory) {
+      filtered = filtered.filter(asset => asset.categoryName === this.selectedChildCategory);
+    }
+    
+    this.filteredChildAssets = filtered;
+  }
+
+  onChildSearchChange(): void {
+    this.filterChildAssets();
+  }
+
+  onChildCategoryChange(): void {
+    this.filterChildAssets();
+  }
+
+  clearChildFilters(): void {
+    this.childSearchTerm = '';
+    this.selectedChildCategory = '';
+    this.filterChildAssets();
+  }
+
+  // Build parent asset mapping for dynamic lookup
+  buildParentAssetMap(assets: Asset[]): void {
+    this.parentAssetMap.clear();
+    assets.forEach(asset => {
+      this.parentAssetMap.set(asset.assetId, asset.name);
+    });
+  }
+
+  // Load all assets to build parent mapping
+  loadAllAssetsForMapping(): void {
+    this.assetService.getAssets(0, 1000) // Load more assets to build comprehensive mapping
+      .subscribe({
+        next: (response) => {
+          this.buildParentAssetMap(response.content || []);
+        },
+        error: (error) => {
+          console.error('Error loading assets for parent mapping:', error);
+        }
+      });
+  }
+
+  // Load customers for dropdown
+  loadCustomers(): void {
+    this.assetService.getCustomers()
+      .subscribe({
+        next: (customers: Asset[]) => {
+          console.log('Customers loaded for detail component:', customers);
+          this.customers = customers;
+        },
+        error: (error) => {
+          console.error('Error loading customers for detail component:', error);
+          this.customers = [];
+        }
+      });
+  }
+
+  // Load all depots for Location edit
+  loadDepots(): void {
+    this.assetService.getAssets(0, 1000)
+      .subscribe({
+        next: (response) => {
+          const allAssets = response.content || [];
+          this.allDepots = allAssets.filter(asset => asset.categoryName === 'Depot');
+          console.log('All depots loaded:', this.allDepots);
+        },
+        error: (error) => {
+          console.error('Error loading depots:', error);
+          this.allDepots = [];
+        }
+      });
+  }
+
+  // Filter depots based on selected customer for Location edit
+  onLocationCustomerChange(customerId: string): void {
+    const previousCustomerId = this.editingAsset?.data?.selectedCustomerId;
+    
+    if (customerId) {
+      this.availableDepots = this.allDepots.filter(depot => depot.parentAssetId === customerId);
+    } else {
+      this.availableDepots = [];
+    }
+    
+    // Only clear depot selection if customer actually changed (not during initialization)
+    if (this.editingAsset && this.editingAsset.data && previousCustomerId && previousCustomerId !== customerId) {
+      this.editingAsset.data.selectedDepotId = '';
+      this.editingAsset.parentAssetId = '';
+      console.log('Customer changed, clearing depot selection');
+    }
+  }
+
+  // Handle depot selection for Location
+  onLocationDepotChange(depotId: string): void {
+    if (this.editingAsset) {
+      this.editingAsset.parentAssetId = depotId;
+    }
+  }
+
+  // Load all locations for Chargepoint edit
+  loadLocations(): void {
+    this.assetService.getAssets(0, 1000)
+      .subscribe({
+        next: (response) => {
+          const allAssets = response.content || [];
+          this.allLocations = allAssets.filter(asset => asset.categoryName === 'Location');
+          console.log('All locations loaded:', this.allLocations);
+        },
+        error: (error) => {
+          console.error('Error loading locations:', error);
+          this.allLocations = [];
+        }
+      });
+  }
+
+  // Load all chargepoints for EVSE edit
+  loadChargepoints(): void {
+    this.assetService.getAssets(0, 1000)
+      .subscribe({
+        next: (response) => {
+          const allAssets = response.content || [];
+          this.allChargepoints = allAssets.filter(asset => asset.categoryName === 'Chargepoint');
+          console.log('All chargepoints loaded:', this.allChargepoints);
+        },
+        error: (error) => {
+          console.error('Error loading chargepoints:', error);
+          this.allChargepoints = [];
+        }
+      });
+  }
+
+  // Filter locations based on selected depot for Chargepoint edit
+  onChargepointDepotChange(depotId: string): void {
+    if (depotId) {
+      this.availableLocations = this.allLocations.filter(location => location.parentAssetId === depotId);
+    } else {
+      this.availableLocations = [];
+    }
+    
+    // Clear location selection when depot changes
+    if (this.editingAsset && this.editingAsset.data) {
+      this.editingAsset.data.selectedLocationId = '';
+      this.editingAsset.parentAssetId = '';
+    }
+  }
+
+  // Handle customer change for Chargepoint (affects depot and location)
+  onChargepointCustomerChange(customerId: string): void {
+    const previousCustomerId = this.editingAsset?.data?.selectedCustomerId;
+    
+    if (customerId) {
+      this.availableDepots = this.allDepots.filter(depot => depot.parentAssetId === customerId);
+    } else {
+      this.availableDepots = [];
+    }
+    
+    // Clear depot and location when customer changes
+    if (this.editingAsset && this.editingAsset.data && previousCustomerId && previousCustomerId !== customerId) {
+      this.editingAsset.data.selectedDepotId = '';
+      this.editingAsset.data.selectedLocationId = '';
+      this.editingAsset.parentAssetId = '';
+      this.availableLocations = [];
+      console.log('Chargepoint customer changed, clearing depot and location');
+    }
+  }
+
+  // Handle location selection for Chargepoint
+  onChargepointLocationChange(locationId: string): void {
+    if (this.editingAsset) {
+      this.editingAsset.parentAssetId = locationId;
+    }
+  }
+
+  // EVSE hierarchy methods
+  // Filter chargepoints based on selected location for EVSE edit
+  onEvseLocationChange(locationId: string): void {
+    if (locationId) {
+      this.availableChargepoints = this.allChargepoints.filter(chargepoint => chargepoint.parentAssetId === locationId);
+    } else {
+      this.availableChargepoints = [];
+    }
+    
+    // Clear chargepoint selection when location changes
+    if (this.editingAsset && this.editingAsset.data) {
+      this.editingAsset.data.selectedChargepointId = '';
+      this.editingAsset.parentAssetId = '';
+    }
+  }
+
+  // Handle customer change for EVSE (affects depot, location and chargepoint)
+  onEvseCustomerChange(customerId: string): void {
+    const previousCustomerId = this.editingAsset?.data?.selectedCustomerId;
+    
+    if (customerId) {
+      this.availableDepots = this.allDepots.filter(depot => depot.parentAssetId === customerId);
+    } else {
+      this.availableDepots = [];
+    }
+    
+    // Clear depot, location and chargepoint when customer changes
+    if (this.editingAsset && this.editingAsset.data && previousCustomerId && previousCustomerId !== customerId) {
+      this.editingAsset.data.selectedDepotId = '';
+      this.editingAsset.data.selectedLocationId = '';
+      this.editingAsset.data.selectedChargepointId = '';
+      this.editingAsset.parentAssetId = '';
+      this.availableLocations = [];
+      this.availableChargepoints = [];
+      console.log('EVSE customer changed, clearing depot, location and chargepoint');
+    }
+  }
+
+  // Handle depot change for EVSE (affects location and chargepoint)
+  onEvseDepotChange(depotId: string): void {
+    if (depotId) {
+      this.availableLocations = this.allLocations.filter(location => location.parentAssetId === depotId);
+    } else {
+      this.availableLocations = [];
+    }
+    
+    // Clear location and chargepoint when depot changes
+    if (this.editingAsset && this.editingAsset.data) {
+      this.editingAsset.data.selectedLocationId = '';
+      this.editingAsset.data.selectedChargepointId = '';
+      this.editingAsset.parentAssetId = '';
+      this.availableChargepoints = [];
+    }
+  }
+
+  // Handle chargepoint selection for EVSE
+  onEvseChargepointChange(chargepointId: string): void {
+    if (this.editingAsset) {
+      this.editingAsset.parentAssetId = chargepointId;
+    }
+  }
+
+  // Get parent asset name by ID
+  getParentAssetNameById(parentAssetId: string): string {
+    return this.parentAssetMap.get(parentAssetId) || parentAssetId;
+  }
+
+  loadChildAssets(): void {
+    if (!this.asset) return;
+    
+    // Load child assets that have this asset as parent
+    // Use larger size to ensure we get all potential children
+    this.assetService.getAssets(0, 1000)
+      .subscribe({
+        next: (response) => {
+          const allAssets = response.content || [];
+          this.childAssets = allAssets.filter(child => 
+            child.parentAssetId === this.asset!.assetId
+          );
+          
+          // Extract unique categories from child assets
+          this.childCategories = [...new Set(this.childAssets.map(child => child.categoryName))];
+          
+          // Initialize filtered list
+          this.filterChildAssets();
+          
+          console.log(`Found ${this.childAssets.length} child assets for ${this.asset!.name}`);
+        },
+        error: (error) => {
+          console.error('Error loading child assets:', error);
+          this.childAssets = [];
+          this.filteredChildAssets = [];
+          this.childCategories = [];
+        }
+      });
+  }
+
+  goBack(): void {
+    this.router.navigate(['/assets']);
+  }
+
+  getCategoryColor(category: string): string {
+    const colors: { [key: string]: string } = {
+      'Customer': 'blue',
+      'Depot': 'green',
+      'Location': 'orange',
+      'Chargepoint': 'purple',
+      'EVSE': 'red',
+      'Connector': 'cyan',
+      'Fleet': 'magenta',
+      'Vehicle': 'lime',
+      'IdTag': 'gold'
+    };
+    return colors[category] || 'default';
+  }
+
+  formatDate(date: string | Date): string {
+    return new Date(date).toLocaleString();
+  }
+
+  getDataEntries(): Array<{ key: string; value: any }> {
+    if (!this.asset?.data) return [];
+    
+    return Object.entries(this.asset.data).map(([key, value]) => ({
+      key: this.formatKey(key),
+      value: value
+    }));
+  }
+
+  formatKey(key: string): string {
+    return key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+  }
+
+  formatValue(value: any): string {
+    if (Array.isArray(value)) {
+      return value.join(', ');
+    }
+    if (typeof value === 'object' && value !== null) {
+      return JSON.stringify(value, null, 2);
+    }
+    return String(value);
+  }
+
+  getValueClass(value: any): string {
+    if (Array.isArray(value) || typeof value === 'object') {
+      return 'json-value';
+    }
+    return '';
+  }
+
+  copyToClipboard(text: string): void {
+    navigator.clipboard.writeText(text).then(() => {
+      console.log('Copied to clipboard:', text);
+    }).catch(err => {
+      console.error('Failed to copy to clipboard:', err);
+      this.fallbackCopyTextToClipboard(text);
+    });
+  }
+
+  private fallbackCopyTextToClipboard(text: string): void {
+    const textArea = document.createElement('textarea');
+    textArea.value = text;
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    try {
+      document.execCommand('copy');
+      console.log('Fallback: Copied to clipboard');
+    } catch (err) {
+      console.error('Fallback: Unable to copy', err);
+    }
+    document.body.removeChild(textArea);
+  }
+
+  navigateToAsset(assetId: string): void {
+    this.router.navigate(['/assets', assetId]);
+  }
+
+  editAsset(): void {
+    // TODO: Implement edit functionality
+    console.log('Edit asset functionality not yet implemented');
+  }
+
+  viewInHierarchy(): void {
+    // Navigate to hierarchy view and expand to this asset
+    this.router.navigate(['/hierarchy'], { 
+      queryParams: { highlight: this.assetId } 
+    });
+  }
+
+  refreshAsset(): void {
+    this.loadAsset();
+  }
+
+  downloadAssetData(): void {
+    if (!this.asset) return;
+    
+    const dataStr = JSON.stringify(this.asset, null, 2);
+    const dataBlob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(dataBlob);
+    
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `asset-${this.asset.assetId}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
+  formatPhoneNumbers(phoneNos: any): string {
+    if (!phoneNos) return '';
+    
+    if (Array.isArray(phoneNos)) {
+      return phoneNos.map(phone => {
+        if (typeof phone === 'object' && phone.countryCode && phone.number) {
+          return `+${phone.countryCode} ${phone.number}`;
+        }
+        return phone.toString();
+      }).join(', ');
+    }
+    
+    if (typeof phoneNos === 'object' && phoneNos.countryCode && phoneNos.number) {
+      return `+${phoneNos.countryCode} ${phoneNos.number}`;
+    }
+    
+    return phoneNos.toString();
+  }
+
+  formatAssetLinks(assetLinks: any): string {
+    if (!assetLinks || Object.keys(assetLinks).length === 0) {
+      return '';
+    }
+    
+    return Object.keys(assetLinks).map(key => `${key}: ${assetLinks[key]}`).join(', ');
+  }
+
+  getParentAssetName(): string {
+    // This would ideally come from a service call or be pre-loaded
+    // For now, returning empty string to show the asset ID
+    return '';
+  }
+
+  // Handle country change to update available states and timezone
+  onCountryChange(countryCode: string): void {
+    if (countryCode && this.stateOptions[countryCode]) {
+      this.availableStates = this.stateOptions[countryCode];
+    } else {
+      this.availableStates = [];
+    }
+    
+    // Clear state selection when country changes
+    if (this.editingAsset && this.editingAsset.data) {
+      this.editingAsset.data.state = '';
+      
+      // Auto-select the most common timezone for the country
+      const defaultTimezone = this.getDefaultTimezoneForCountry(countryCode);
+      if (defaultTimezone) {
+        this.editingAsset.data.timezone = defaultTimezone;
+      }
+    }
+  }
+
+  // Get filtered timezones based on selected country
+  getFilteredTimezones(): { label: string; value: string; country: string }[] {
+    if (!this.editingAsset?.data?.country) {
+      return this.timezoneOptions; // Show all if no country selected
+    }
+    return this.timezoneOptions.filter(tz => tz.country === this.editingAsset!.data.country);
+  }
+
+  // Get default timezone for a country
+  getDefaultTimezoneForCountry(countryCode: string): string | null {
+    const defaultTimezones: { [key: string]: string } = {
+      'US': 'America/New_York', // Eastern Time (most populated)
+      'CA': 'America/Toronto',  // Eastern Time (most populated)
+      'MX': 'America/Mexico_City' // Central Time (most populated)
+    };
+    return defaultTimezones[countryCode] || null;
+  }
+
+  // Edit mode methods
+  enableEditMode(): void {
+    if (this.asset && (this.asset.categoryName === 'Customer' || this.asset.categoryName === 'Depot' || this.asset.categoryName === 'Location' || this.asset.categoryName === 'Chargepoint' || this.asset.categoryName === 'EVSE')) {
+      this.isEditMode = true;
+      // Create a deep copy of the asset for editing
+      this.editingAsset = JSON.parse(JSON.stringify(this.asset));
+      // Ensure data object exists
+      if (!this.editingAsset!.data) {
+        this.editingAsset!.data = {};
+      }
+      
+      // For Chargepoint and EVSE assets, handle commissioning date conversion
+      if (this.asset.categoryName === 'Chargepoint' || this.asset.categoryName === 'EVSE') {
+        const dateValue = this.editingAsset!.data.commissioningDate;
+        
+        if (dateValue) {
+          try {
+            // Handle different date formats that might come from API
+            if (typeof dateValue === 'string') {
+              const parsedDate = new Date(dateValue);
+              // Check if the parsed date is valid
+              if (!isNaN(parsedDate.getTime())) {
+                this.editingAsset!.data.commissioningDate = parsedDate;
+                console.log('Converted commissioning date:', dateValue, 'to', this.editingAsset!.data.commissioningDate);
+              } else {
+                console.warn('Invalid date format:', dateValue);
+                this.editingAsset!.data.commissioningDate = null;
+              }
+            } else if (dateValue instanceof Date) {
+              // Already a Date object, keep it as is
+              console.log('Commissioning date is already a Date object:', dateValue);
+            } else {
+              console.warn('Unexpected date value type:', typeof dateValue, dateValue);
+              this.editingAsset!.data.commissioningDate = null;
+            }
+          } catch (error) {
+            console.error('Error converting commissioning date:', error);
+            this.editingAsset!.data.commissioningDate = null;
+          }
+        } else {
+          // Initialize as null if no date value exists
+          this.editingAsset!.data.commissioningDate = null;
+        }
+      }
+      
+      // Initialize available states based on current country
+      this.onCountryChange(this.editingAsset!.data.country);
+      
+      // For Location assets, initialize customer-depot hierarchy
+      if (this.asset.categoryName === 'Location') {
+        this.initializeLocationHierarchy();
+      }
+      
+      // For Chargepoint assets, initialize customer-depot-location hierarchy
+      if (this.asset.categoryName === 'Chargepoint') {
+        this.initializeChargepointHierarchy();
+      }
+      
+      // For EVSE assets, initialize customer-depot-location-chargepoint hierarchy
+      if (this.asset.categoryName === 'EVSE') {
+        this.initializeEvseHierarchy();
+      }
+    }
+  }
+
+  // Initialize customer-depot hierarchy for Location edit
+  initializeLocationHierarchy(): void {
+    if (this.editingAsset?.parentAssetId) {
+      // Find the current depot
+      const currentDepot = this.allDepots.find(depot => depot.assetId === this.editingAsset!.parentAssetId);
+      if (currentDepot && currentDepot.parentAssetId) {
+        // Set the customer ID
+        this.editingAsset!.data.selectedCustomerId = currentDepot.parentAssetId;
+        
+        // Filter depots based on the customer (but don't clear depot selection)
+        this.availableDepots = this.allDepots.filter(depot => depot.parentAssetId === currentDepot.parentAssetId);
+        
+        // Preserve the current depot selection
+        this.editingAsset!.data.selectedDepotId = this.editingAsset!.parentAssetId;
+        
+        console.log('Location hierarchy initialized:', {
+          customer: currentDepot.parentAssetId,
+          depot: this.editingAsset!.parentAssetId,
+          availableDepots: this.availableDepots.length
+        });
+      }
+    }
+  }
+
+  // Initialize customer-depot-location hierarchy for Chargepoint edit
+  initializeChargepointHierarchy(): void {
+    if (this.editingAsset?.parentAssetId) {
+      // Find the current location (parent)
+      const currentLocation = this.allLocations.find(location => location.assetId === this.editingAsset!.parentAssetId);
+      if (currentLocation && currentLocation.parentAssetId) {
+        // Find the current depot (grandparent)
+        const currentDepot = this.allDepots.find(depot => depot.assetId === currentLocation.parentAssetId);
+        if (currentDepot && currentDepot.parentAssetId) {
+          // Set the customer ID (great-grandparent)
+          this.editingAsset!.data.selectedCustomerId = currentDepot.parentAssetId;
+          
+          // Filter depots based on customer
+          this.availableDepots = this.allDepots.filter(depot => depot.parentAssetId === currentDepot.parentAssetId);
+          
+          // Set and filter locations based on depot
+          this.editingAsset!.data.selectedDepotId = currentDepot.assetId;
+          this.availableLocations = this.allLocations.filter(location => location.parentAssetId === currentDepot.assetId);
+          
+          // Preserve the current location selection
+          this.editingAsset!.data.selectedLocationId = this.editingAsset!.parentAssetId;
+          
+          console.log('Chargepoint hierarchy initialized:', {
+            customer: currentDepot.parentAssetId,
+            depot: currentDepot.assetId,
+            location: this.editingAsset!.parentAssetId,
+            availableDepots: this.availableDepots.length,
+            availableLocations: this.availableLocations.length
+          });
+        }
+      }
+    }
+  }
+
+  // Initialize customer-depot-location-chargepoint hierarchy for EVSE edit
+  initializeEvseHierarchy(): void {
+    if (this.editingAsset?.parentAssetId) {
+      // Find the current chargepoint (parent)
+      const currentChargepoint = this.allChargepoints.find(chargepoint => chargepoint.assetId === this.editingAsset!.parentAssetId);
+      if (currentChargepoint && currentChargepoint.parentAssetId) {
+        // Find the current location (grandparent)
+        const currentLocation = this.allLocations.find(location => location.assetId === currentChargepoint.parentAssetId);
+        if (currentLocation && currentLocation.parentAssetId) {
+          // Find the current depot (great-grandparent)
+          const currentDepot = this.allDepots.find(depot => depot.assetId === currentLocation.parentAssetId);
+          if (currentDepot && currentDepot.parentAssetId) {
+            // Set the customer ID (great-great-grandparent)
+            this.editingAsset!.data.selectedCustomerId = currentDepot.parentAssetId;
+            
+            // Filter depots based on customer
+            this.availableDepots = this.allDepots.filter(depot => depot.parentAssetId === currentDepot.parentAssetId);
+            
+            // Set and filter locations based on depot
+            this.editingAsset!.data.selectedDepotId = currentDepot.assetId;
+            this.availableLocations = this.allLocations.filter(location => location.parentAssetId === currentDepot.assetId);
+            
+            // Set and filter chargepoints based on location
+            this.editingAsset!.data.selectedLocationId = currentLocation.assetId;
+            this.availableChargepoints = this.allChargepoints.filter(chargepoint => chargepoint.parentAssetId === currentLocation.assetId);
+            
+            // Preserve the current chargepoint selection
+            this.editingAsset!.data.selectedChargepointId = this.editingAsset!.parentAssetId;
+            
+            console.log('EVSE hierarchy initialized:', {
+              customer: currentDepot.parentAssetId,
+              depot: currentDepot.assetId,
+              location: currentLocation.assetId,
+              chargepoint: this.editingAsset!.parentAssetId,
+              availableDepots: this.availableDepots.length,
+              availableLocations: this.availableLocations.length,
+              availableChargepoints: this.availableChargepoints.length
+            });
+          }
+        }
+      }
+    }
+  }
+
+  cancelEdit(): void {
+    this.isEditMode = false;
+    this.editingAsset = null;
+  }
+
+  saveAsset(): void {
+    if (!this.editingAsset || !this.asset) return;
+    
+    this.saving = true;
+    
+    // Prepare asset data for saving
+    const assetToSave = { ...this.editingAsset };
+    assetToSave.data = { ...this.editingAsset!.data };
+    
+    // For Chargepoint and EVSE assets, convert Date object back to string format for API
+    if (this.asset.categoryName === 'Chargepoint' || this.asset.categoryName === 'EVSE') {
+      const commissioningDate = this.editingAsset!.data.commissioningDate;
+      if (commissioningDate instanceof Date && !isNaN(commissioningDate.getTime())) {
+        assetToSave.data.commissioningDate = commissioningDate.toISOString().split('T')[0]; // Convert to YYYY-MM-DD format
+        console.log('Converted date for saving:', assetToSave.data.commissioningDate);
+      } else if (commissioningDate === null || commissioningDate === undefined) {
+        assetToSave.data.commissioningDate = null; // Ensure null is sent to API
+      } else if (typeof commissioningDate === 'string') {
+        // If it's already a string, validate and keep it
+        try {
+          const testDate = new Date(commissioningDate);
+          if (!isNaN(testDate.getTime())) {
+            assetToSave.data.commissioningDate = commissioningDate;
+          } else {
+            assetToSave.data.commissioningDate = null;
+          }
+        } catch (error) {
+          console.error('Invalid date string during save:', commissioningDate);
+          assetToSave.data.commissioningDate = null;
+        }
+      } else {
+        console.warn('Unexpected commissioning date value during save:', commissioningDate);
+        assetToSave.data.commissioningDate = null;
+      }
+    }
+    
+    this.assetService.updateAsset(assetToSave.assetId, assetToSave)
+      .subscribe({
+        next: (updatedAsset: Asset) => {
+          this.asset = updatedAsset;
+          this.isEditMode = false;
+          this.editingAsset = null;
+          this.saving = false;
+          console.log('Asset updated successfully');
+        },
+        error: (error) => {
+          console.error('Error updating asset:', error);
+          this.saving = false;
+          // Could add user notification here
+        }
+      });
+  }
+
+  isCustomerAsset(): boolean {
+    return this.asset?.categoryName === 'Customer';
+  }
+  
+  isDepotAsset(): boolean {
+    return this.asset?.categoryName === 'Depot';
+  }
+  
+  isEditableAsset(): boolean {
+    return this.asset?.categoryName === 'Customer' || this.asset?.categoryName === 'Depot' || this.asset?.categoryName === 'Location' || this.asset?.categoryName === 'Chargepoint' || this.asset?.categoryName === 'EVSE';
+  }
+  
+  isLocationAsset(): boolean {
+    return this.asset?.categoryName === 'Location';
+  }
+  
+  isChargepointAsset(): boolean {
+    return this.asset?.categoryName === 'Chargepoint';
+  }
+  
+  isEvseAsset(): boolean {
+    return this.asset?.categoryName === 'EVSE';
+  }
+
+  // Get customer name for Location (grandparent)
+  getCustomerNameForLocation(): string {
+    if (!this.asset?.parentAssetId) return 'N/A';
+    
+    // Find the depot (parent)
+    const depot = this.allDepots.find(d => d.assetId === this.asset!.parentAssetId);
+    if (!depot?.parentAssetId) return 'N/A';
+    
+    // Find the customer (grandparent)
+    const customer = this.customers.find(c => c.assetId === depot.parentAssetId);
+    return customer?.name || 'N/A';
+  }
+
+  // Get hierarchy names for Chargepoint
+  getCustomerNameForChargepoint(): string {
+    if (!this.asset?.parentAssetId) return 'N/A';
+    
+    // Find the location (parent)
+    const location = this.allLocations.find(l => l.assetId === this.asset!.parentAssetId);
+    if (!location?.parentAssetId) return 'N/A';
+    
+    // Find the depot (grandparent)
+    const depot = this.allDepots.find(d => d.assetId === location.parentAssetId);
+    if (!depot?.parentAssetId) return 'N/A';
+    
+    // Find the customer (great-grandparent)
+    const customer = this.customers.find(c => c.assetId === depot.parentAssetId);
+    return customer?.name || 'N/A';
+  }
+
+  getDepotNameForChargepoint(): string {
+    if (!this.asset?.parentAssetId) return 'N/A';
+    
+    // Find the location (parent)
+    const location = this.allLocations.find(l => l.assetId === this.asset!.parentAssetId);
+    if (!location?.parentAssetId) return 'N/A';
+    
+    // Find the depot (grandparent)
+    const depot = this.allDepots.find(d => d.assetId === location.parentAssetId);
+    return depot?.name || 'N/A';
+  }
+
+  // Get hierarchy names for EVSE (5-level hierarchy)
+  getCustomerNameForEvse(): string {
+    if (!this.asset?.parentAssetId) return 'N/A';
+    
+    // Find the chargepoint (parent)
+    const chargepoint = this.allChargepoints.find(c => c.assetId === this.asset!.parentAssetId);
+    if (!chargepoint?.parentAssetId) return 'N/A';
+    
+    // Find the location (grandparent)
+    const location = this.allLocations.find(l => l.assetId === chargepoint.parentAssetId);
+    if (!location?.parentAssetId) return 'N/A';
+    
+    // Find the depot (great-grandparent)
+    const depot = this.allDepots.find(d => d.assetId === location.parentAssetId);
+    if (!depot?.parentAssetId) return 'N/A';
+    
+    // Find the customer (great-great-grandparent)
+    const customer = this.customers.find(c => c.assetId === depot.parentAssetId);
+    return customer?.name || 'N/A';
+  }
+
+  getDepotNameForEvse(): string {
+    if (!this.asset?.parentAssetId) return 'N/A';
+    
+    // Find the chargepoint (parent)
+    const chargepoint = this.allChargepoints.find(c => c.assetId === this.asset!.parentAssetId);
+    if (!chargepoint?.parentAssetId) return 'N/A';
+    
+    // Find the location (grandparent)
+    const location = this.allLocations.find(l => l.assetId === chargepoint.parentAssetId);
+    if (!location?.parentAssetId) return 'N/A';
+    
+    // Find the depot (great-grandparent)
+    const depot = this.allDepots.find(d => d.assetId === location.parentAssetId);
+    return depot?.name || 'N/A';
+  }
+
+  getLocationNameForEvse(): string {
+    if (!this.asset?.parentAssetId) return 'N/A';
+    
+    // Find the chargepoint (parent)
+    const chargepoint = this.allChargepoints.find(c => c.assetId === this.asset!.parentAssetId);
+    if (!chargepoint?.parentAssetId) return 'N/A';
+    
+    // Find the location (grandparent)
+    const location = this.allLocations.find(l => l.assetId === chargepoint.parentAssetId);
+    return location?.name || 'N/A';
+  }
+
+  getChargepointNameForEvse(): string {
+    if (!this.asset?.parentAssetId) return 'N/A';
+    
+    // Find the chargepoint (parent)
+    const chargepoint = this.allChargepoints.find(c => c.assetId === this.asset!.parentAssetId);
+    return chargepoint?.name || 'N/A';
+  }
+}
