@@ -1079,24 +1079,85 @@ export class AssetDetailComponent implements OnInit {
   }
 
   saveConnector(): void {
+    console.log('saveConnector called', this.connectorForm);
+    
     if (!this.validateConnectorForm()) {
+      console.log('Validation failed');
       return;
+    }
+
+    console.log('Validation passed, proceeding with save');
+
+    // Ensure we have editingAsset initialized
+    if (!this.editingAsset) {
+      // If not in edit mode, create editingAsset from current asset
+      this.editingAsset = JSON.parse(JSON.stringify(this.asset));
+      if (!this.editingAsset!.data) {
+        this.editingAsset!.data = {};
+      }
+      console.log('Created editingAsset for connectors');
     }
 
     // Initialize connectors array if it doesn't exist
     if (!this.editingAsset!.data.connectors) {
       this.editingAsset!.data.connectors = [];
+      console.log('Initialized connectors array');
     }
 
     if (this.isEditingConnector && this.editingConnectorIndex >= 0) {
       // Update existing connector
       this.editingAsset!.data.connectors[this.editingConnectorIndex] = { ...this.connectorForm };
+      console.log('Updated existing connector at index', this.editingConnectorIndex);
     } else {
       // Add new connector
       this.editingAsset!.data.connectors.push({ ...this.connectorForm });
+      console.log('Added new connector, total connectors:', this.editingAsset!.data.connectors.length);
+    }
+
+    // If we created editingAsset just for connectors, also update the main asset
+    if (!this.isEditMode) {
+      if (!this.asset!.data) {
+        this.asset!.data = {};
+      }
+      this.asset!.data.connectors = this.editingAsset!.data.connectors;
+      console.log('Updated main asset connectors');
     }
 
     this.closeConnectorModal();
+    console.log('Modal closed');
+    
+    // Automatically save the asset to persist connectors
+    this.saveAssetWithConnectors();
+  }
+
+  private saveAssetWithConnectors(): void {
+    if (!this.asset) return;
+    
+    console.log('Auto-saving asset with connectors...');
+    
+    // Create a copy of the asset to save
+    const assetToSave = { ...this.asset };
+    assetToSave.data = { ...this.asset.data };
+    
+    // For EVSE assets, handle commissioning date if it exists
+    if (this.asset.categoryName === 'EVSE' && assetToSave.data.commissioningDate) {
+      const commissioningDate = assetToSave.data.commissioningDate;
+      if (commissioningDate instanceof Date && !isNaN(commissioningDate.getTime())) {
+        assetToSave.data.commissioningDate = commissioningDate.toISOString().split('T')[0];
+      }
+    }
+    
+    this.assetService.updateAsset(assetToSave.assetId, assetToSave)
+      .subscribe({
+        next: (updatedAsset) => {
+          this.asset = updatedAsset;
+          console.log('Asset with connectors saved successfully');
+        },
+        error: (error) => {
+          console.error('Error saving asset with connectors:', error);
+          alert('Failed to save connectors. Please try again.');
+        }
+      });
   }
 
   deleteConnector(index: number): void {
@@ -1104,13 +1165,31 @@ export class AssetDetailComponent implements OnInit {
     const isConfirmed = confirm('Are you sure you want to delete this connector? This action cannot be undone.');
     
     if (isConfirmed) {
+      // Ensure we have editingAsset initialized
+      if (!this.editingAsset) {
+        this.editingAsset = JSON.parse(JSON.stringify(this.asset));
+        if (!this.editingAsset!.data) {
+          this.editingAsset!.data = {};
+        }
+      }
+
       if (this.editingAsset!.data.connectors) {
         this.editingAsset!.data.connectors.splice(index, 1);
+        
+        // If not in edit mode, also update the main asset
+        if (!this.isEditMode) {
+          this.asset!.data.connectors = this.editingAsset!.data.connectors;
+        }
+        
+        // Auto-save after deletion
+        this.saveAssetWithConnectors();
       }
     }
   }
 
   validateConnectorForm(): boolean {
+    console.log('Validating connector form:', this.connectorForm);
+    
     if (!this.connectorForm.id || this.connectorForm.id.trim() === '') {
       alert('Connector ID is required');
       return false;
@@ -1119,11 +1198,18 @@ export class AssetDetailComponent implements OnInit {
       alert('Connector Type is required');
       return false;
     }
+    
+    console.log('Connector form validation passed');
     return true;
   }
 
   getConnectors(): any[] {
+    // In edit mode, use editingAsset
     if (this.isEditMode && this.editingAsset?.data?.connectors) {
+      return this.editingAsset.data.connectors;
+    }
+    // In view mode or if editingAsset has connectors, use the appropriate source
+    if (this.editingAsset?.data?.connectors) {
       return this.editingAsset.data.connectors;
     }
     return this.asset?.data?.connectors || [];
