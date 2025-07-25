@@ -1,0 +1,208 @@
+<div class="asset-list-container">
+  <!-- Header -->
+  <div class="page-header">
+    <h1>Asset Management</h1>
+    <p>Manage and view your {{total}} assets across different categories</p>
+  </div>
+
+  <!-- Search and Filter Controls -->
+  <nz-card class="search-controls">
+    <div class="search-row">
+      <div class="search-input">
+        <nz-input-group nzPrefixIcon="search">
+          <input 
+            type="text" 
+            nz-input 
+            placeholder="Search assets..." 
+            [(ngModel)]="searchTerm"
+            (keyup.enter)="onSearch()"
+          />
+        </nz-input-group>
+        <button nz-button nzType="primary" (click)="onSearch()">Search</button>
+      </div>
+      
+      <div class="filter-select">
+        <nz-select 
+          [(ngModel)]="selectedCategories" 
+          nzMode="multiple"
+          nzPlaceHolder="Select Categories"
+          nzAllowClear
+          (ngModelChange)="onCategoryChange()"
+          style="width: 250px"
+        >
+          <nz-option *ngFor="let category of categories" [nzValue]="category" [nzLabel]="category"></nz-option>
+        </nz-select>
+      </div>
+      
+      <div class="filter-select">
+        <nz-select 
+          [(ngModel)]="selectedCustomers" 
+          nzMode="multiple"
+          nzPlaceHolder="Select Customers"
+          nzAllowClear
+          (ngModelChange)="onCustomerChange()"
+          style="width: 300px"
+          [nzLoading]="loadingCustomers"
+        >
+          <nz-option *ngFor="let customer of customers" [nzValue]="customer.assetId" [nzLabel]="customer.name"></nz-option>
+        </nz-select>
+      </div>
+      
+      <div class="clear-filters">
+        <button 
+          nz-button 
+          nzType="default" 
+          nzSize="default"
+          (click)="clearAllFilters()"
+          [disabled]="!searchTerm && selectedCategories.length === 0 && selectedCustomers.length === 0"
+          title="Clear all filters and search"
+        >
+          <i nz-icon nzType="clear" nzTheme="outline"></i>
+          Clear All
+        </button>
+      </div>
+    </div>
+  </nz-card>
+
+  <!-- Assets Table -->
+  <nz-table 
+    #assetsTable 
+    [nzData]="assets" 
+    [nzLoading]="loading"
+    [nzTotal]="total"
+    [nzPageSize]="pageSize"
+    [nzPageIndex]="pageIndex + 1"
+    [nzFrontPagination]="false"
+    [nzShowPagination]="true"
+    [nzShowSizeChanger]="true"
+    [nzShowQuickJumper]="true"
+    [nzPageSizeOptions]="[10, 25, 50, 100]"
+    (nzPageIndexChange)="onPageChange($event)"
+    (nzPageSizeChange)="onPageSizeChange($event)"
+    nzSize="middle"
+  >
+    <thead>
+      <tr>
+        <th 
+          nzColumnKey="name"
+          [nzSortFn]="true"
+          (nzSortOrderChange)="onSortChange('name', $event)"
+          nzResizable
+          nzWidth="200px"
+        >
+          Asset Name
+        </th>
+        <th 
+          nzColumnKey="categoryName"
+          [nzSortFn]="true"
+          (nzSortOrderChange)="onSortChange('categoryName', $event)"
+          nzResizable
+          nzWidth="150px"
+        >
+          Category
+        </th>
+        <th 
+          nzColumnKey="assetId"
+          [nzSortFn]="true"
+          (nzSortOrderChange)="onSortChange('assetId', $event)"
+          nzResizable
+          nzWidth="280px"
+        >
+          Asset ID
+        </th>
+        <th 
+          nzColumnKey="parentAssetName"
+          [nzSortFn]="true"
+          (nzSortOrderChange)="onSortChange('parentAssetName', $event)"
+          nzResizable
+          nzWidth="200px"
+        >
+          Parent Asset
+        </th>
+        <th 
+          nzColumnKey="lastModifiedOn"
+          [nzSortFn]="true"
+          (nzSortOrderChange)="onSortChange('lastModifiedOn', $event)"
+          nzResizable
+          nzWidth="150px"
+        >
+          Last Modified
+        </th>
+        <th 
+          nzResizable
+          nzWidth="120px"
+        >
+          Actions
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let asset of assets; trackBy: trackByAssetId">
+        <td>
+          <strong>{{ asset.name }}</strong>
+          <br>
+          <small class="text-muted" *ngIf="asset.data?.region">{{ asset.data.region }}</small>
+        </td>
+        <td>
+          <nz-tag [nzColor]="getCategoryColor(asset.categoryName)">
+            {{ asset.categoryName }}
+          </nz-tag>
+        </td>
+        <td>
+          <div class="asset-id-container">
+            <span 
+              class="asset-id full-id" 
+              [title]="'Click to copy: ' + asset.assetId"
+              (click)="copyToClipboard(asset.assetId)"
+            >
+              {{ asset.assetId }}
+            </span>
+            <i 
+              nz-icon 
+              nzType="copy" 
+              class="copy-icon"
+              [title]="'Copy Asset ID'"
+              (click)="copyToClipboard(asset.assetId)"
+            ></i>
+          </div>
+        </td>
+        <td>
+          <div *ngIf="asset.parentAssetId; else noParent">
+            <span class="parent-name">
+              {{ getParentAssetNameById(asset.parentAssetId) }}
+            </span>
+            <div *ngIf="asset.parentAssetId && getParentAssetNameById(asset.parentAssetId) !== asset.parentAssetId" class="parent-id-small">
+              <small class="text-muted">ID: {{ asset.parentAssetId }}</small>
+            </div>
+          </div>
+          <ng-template #noParent>
+            <span class="text-muted">Root Asset</span>
+          </ng-template>
+        </td>
+        <td>
+          {{ formatDate(asset.lastModifiedOn) }}
+        </td>
+        <td>
+          <button 
+            nz-button 
+            nzType="primary" 
+            nzSize="small"
+            (click)="viewAsset(asset)"
+          >
+            View Details
+          </button>
+        </td>
+      </tr>
+    </tbody>
+  </nz-table>
+
+  <!-- Empty State -->
+  <div *ngIf="!loading && assets.length === 0" class="empty-state">
+    <nz-empty 
+      nzNotFoundImage="simple"
+      nzNotFoundContent="No assets found"
+    >
+      <p>Try adjusting your search criteria or filters</p>
+    </nz-empty>
+  </div>
+</div>
