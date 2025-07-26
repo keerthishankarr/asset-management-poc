@@ -438,7 +438,7 @@ export class AssetListComponent implements OnInit {
       key: asset.assetId,
       icon: this.getHierarchyIconForCategory(asset.categoryName),
       isLeaf: children.length === 0,
-      expanded: asset.categoryName === 'Customer', // Expand customers by default
+      expanded: false, // Tree collapsed by default - users can expand as needed
       category: asset.categoryName,
       assetData: asset,
       children: children.map(child => this.createHierarchyNode(child, allAssets))
@@ -566,7 +566,7 @@ export class AssetListComponent implements OnInit {
         key: 'sample-customer-1',
         icon: 'user',
         isLeaf: false,
-        expanded: true,
+        expanded: false,
         category: 'Customer',
         children: [
           {
@@ -602,7 +602,7 @@ export class AssetListComponent implements OnInit {
         key: 'sample-customer-2',
         icon: 'user',
         isLeaf: false,
-        expanded: true,
+        expanded: false,
         category: 'Customer',
         children: [
           {
