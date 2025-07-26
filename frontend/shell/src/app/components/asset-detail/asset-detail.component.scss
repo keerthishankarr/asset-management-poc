@@ -1,0 +1,443 @@
+.asset-detail-container {
+  padding: 24px;
+  background: #f5f5f5;
+  min-height: 100vh;
+}
+
+.loading-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 400px;
+}
+
+.asset-content {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+// CORRECTED Header Layout Structure
+.asset-detail-header {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 24px;
+  padding: 0;
+}
+
+// Row 1: Back Button - Top Left Corner
+.back-button-row {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  
+  .back-button {
+    align-self: flex-start;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    
+    i {
+      font-size: 14px;
+    }
+  }
+}
+
+// Row 2: Asset Name + Category (Left) and Edit Button (Right)
+.title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  gap: 16px;
+}
+
+.title-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  text-align: left;
+  
+  .asset-title {
+    margin: 0;
+    color: #1890ff;
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: left;
+  }
+  
+  .category-tag {
+    font-size: 14px;
+    padding: 4px 12px;
+    margin: 0;
+  }
+}
+
+.title-right {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  
+  .edit-controls {
+    display: flex;
+    align-items: center;
+  }
+  
+  .edit-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  
+  .edit-button {
+    white-space: nowrap;
+  }
+}
+
+.info-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.info-card {
+  .info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid #f0f0f0;
+    
+    &:last-child {
+      border-bottom: none;
+    }
+    
+    .label {
+      font-weight: 500;
+      color: #666;
+      flex-shrink: 0;
+      min-width: 120px;
+    }
+    
+    .value {
+      text-align: right;
+      color: #333;
+      flex: 1;
+      word-break: break-all;
+    }
+  }
+}
+
+.asset-id {
+  font-family: 'Monaco', 'Courier New', monospace;
+  font-size: 12px;
+  background: #f5f5f5;
+  padding: 4px 8px;
+  border-radius: 4px;
+  color: #666;
+  
+  &.clickable {
+    cursor: pointer;
+    transition: all 0.2s ease;
+    
+    &:hover {
+      background: #e6f7ff;
+      color: #1890ff;
+    }
+  }
+}
+
+.value-with-copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  
+  .copy-icon {
+    color: #999;
+    cursor: pointer;
+    font-size: 14px;
+    transition: color 0.2s ease;
+    
+    &:hover {
+      color: #1890ff;
+    }
+  }
+}
+
+.value-with-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  justify-content: flex-end;
+}
+
+.parent-asset-info {
+  flex: 1;
+  
+  .parent-id-small {
+    margin-top: 2px;
+    
+    small {
+      color: #999;
+      font-size: 11px;
+    }
+  }
+}
+
+.text-muted {
+  color: #999;
+}
+
+.data-card {
+  margin-bottom: 24px;
+  
+  .data-grid {
+    display: grid;
+    gap: 16px;
+  }
+  
+  .data-item {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 16px;
+    padding: 12px;
+    background: #fafafa;
+    border-radius: 6px;
+    align-items: start;
+    
+    .data-key {
+      font-weight: 500;
+      color: #666;
+      word-break: break-word;
+    }
+    
+    .data-value {
+      color: #333;
+      word-break: break-word;
+      
+      .json-value {
+        background: #f0f0f0;
+        padding: 8px;
+        border-radius: 4px;
+        font-size: 12px;
+        margin: 0;
+        white-space: pre-wrap;
+        overflow-x: auto;
+      }
+    }
+  }
+  
+  .no-data {
+    text-align: center;
+    padding: 48px;
+  }
+}
+
+.children-card {
+  margin-bottom: 24px;
+  
+  .child-assets-controls {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    
+    .results-count {
+      margin-left: auto;
+      color: #666;
+      font-size: 14px;
+    }
+    
+    @media (max-width: 768px) {
+      flex-direction: column;
+      align-items: stretch;
+      
+      .results-count {
+        margin-left: 0;
+        text-align: center;
+      }
+    }
+  }
+  
+  .child-name {
+    font-weight: 500;
+    color: #333;
+  }
+  
+  .child-category {
+    font-size: 11px;
+    padding: 2px 6px;
+  }
+  
+  .no-children {
+    text-align: center;
+    padding: 48px;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 32px;
+}
+
+.error-state {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 400px;
+}
+
+// Responsive design
+@media (max-width: 768px) {
+  .asset-detail-container {
+    padding: 16px;
+  }
+  
+  .detail-header {
+    flex-direction: column;
+    align-items: stretch;
+    
+    .asset-title h1 {
+      font-size: 24px;
+    }
+  }
+  
+  .info-cards {
+    grid-template-columns: 1fr;
+  }
+  
+  .info-card .info-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    
+    .label {
+      min-width: auto;
+    }
+    
+    .value {
+      text-align: left;
+    }
+  }
+  
+  .data-item {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  
+  .actions {
+    flex-direction: column;
+    
+    button {
+      width: 100%;
+    }
+  }
+}
+
+// NG-Zorro overrides
+::ng-deep {
+  .ant-card {
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    
+    .ant-card-head {
+      border-bottom: 2px solid #f0f0f0;
+      
+      .ant-card-head-title {
+        font-weight: 600;
+        color: #333;
+      }
+    }
+  }
+  
+  .ant-tag {
+    border-radius: 12px;
+    font-weight: 500;
+  }
+  
+  .ant-btn {
+    border-radius: 6px;
+    font-weight: 500;
+  }
+  
+  // Child assets table styling
+  .children-card {
+    .ant-table {
+      .ant-table-thead > tr > th {
+        background: #fafafa;
+        font-weight: 600;
+        border-bottom: 2px solid #f0f0f0;
+      }
+      
+      .ant-table-tbody > tr > td {
+        padding: 12px 16px;
+        vertical-align: middle;
+      }
+      
+      .ant-table-tbody > tr:hover > td {
+        background: #f5f9ff;
+      }
+    }
+    
+    .ant-input-group {
+      .ant-input {
+        border-radius: 6px;
+      }
+    }
+    
+    .ant-select {
+      .ant-select-selector {
+        border-radius: 6px;
+      }
+    }
+  }
+}
+
+// Responsive design for header layout
+@media (max-width: 768px) {
+  .asset-detail-header {
+    gap: 12px;
+  }
+  
+  .title-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  
+  .title-left {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    width: 100%;
+    
+    .asset-title {
+      font-size: 20px;
+    }
+  }
+  
+  .title-right {
+    width: 100%;
+    justify-content: flex-start;
+    
+    .edit-button {
+      width: 100%;
+      justify-content: center;
+    }
+    
+    .edit-actions {
+      width: 100%;
+      
+      button {
+        flex: 1;
+      }
+    }
+  }
+}

@@ -21,6 +21,240 @@
   }
 }
 
+// New layout styles
+.content-layout {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.hierarchy-panel {
+  .hierarchy-card {
+    position: sticky;
+    top: 20px;
+    height: 500px; // Fixed height to ensure scrollbar appears
+    display: flex;
+    flex-direction: column;
+    
+    .ant-card-head {
+      flex-shrink: 0;
+    }
+    
+    .ant-card-body {
+      padding: 16px;
+      flex: 1;
+      min-height: 0; // Important for flex child to shrink
+      display: flex;
+      flex-direction: column;
+      overflow: hidden; // Prevent body from expanding beyond card
+    }
+  }
+  
+  .hierarchy-content {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden; // Prevent content from overflowing
+  }
+  
+  .hierarchy-controls {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f0f0f0;
+    flex-shrink: 0; // Prevent controls from shrinking
+    
+    button {
+      font-size: 12px;
+      padding: 2px 8px;
+      height: 24px;
+      
+      i {
+        font-size: 12px;
+      }
+    }
+  }
+  
+  .hierarchy-loading {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 200px;
+  }
+  
+  .hierarchy-empty {
+    text-align: center;
+    padding: 20px;
+  }
+  
+  .hierarchy-tree-container {
+    flex: 1;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    min-height: 0; // Critical for scrolling to work
+    height: 350px !important; // Fixed height to force scrollbar
+    max-height: 350px !important; // Ensure it cannot exceed this height
+    
+    // Custom scrollbar styling
+    &::-webkit-scrollbar {
+      width: 6px;
+    }
+    
+    &::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 3px;
+    }
+    
+    &::-webkit-scrollbar-thumb {
+      background: #c1c1c1;
+      border-radius: 3px;
+      
+      &:hover {
+        background: #a1a1a1;
+      }
+    }
+  }
+}
+
+.hierarchy-tree {
+  height: 100% !important;
+  max-height: none !important;
+  
+  ::ng-deep {
+    &.ant-tree {
+      height: 100% !important;
+      max-height: none !important;
+      overflow: visible !important;
+      
+      .ant-tree-list {
+        height: auto !important;
+        max-height: none !important;
+      }
+      
+      .ant-tree-list-holder {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+      }
+      
+      .ant-tree-list-holder-inner {
+        height: auto !important;
+        max-height: none !important;
+      }
+    }
+    
+    .ant-tree-treenode {
+      padding: 2px 0;
+      
+      .ant-tree-node-content-wrapper {
+        border-radius: 4px;
+        transition: all 0.3s;
+        padding: 4px 6px;
+        
+        &:hover {
+          background: #f0f2ff;
+          cursor: pointer;
+        }
+        
+        &.ant-tree-node-selected {
+          background: #e6f7ff;
+          border: 1px solid #1890ff;
+        }
+      }
+      
+      .ant-tree-iconEle {
+        width: 18px;
+        height: 18px;
+        line-height: 18px;
+        text-align: center;
+        margin-right: 6px;
+        
+        .anticon {
+          font-size: 14px;
+          color: #666;
+        }
+      }
+    }
+    
+    .ant-tree-switcher {
+      width: 18px;
+      height: 18px;
+      line-height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      
+      &:hover {
+        background: #f0f0f0;
+        border-radius: 3px;
+        cursor: pointer;
+      }
+      
+      .anticon {
+        font-size: 12px;
+        color: #1890ff;
+        transition: all 0.2s;
+        
+        &:hover {
+          color: #40a9ff;
+        }
+      }
+    }
+    
+    .ant-tree-switcher_open {
+      .anticon {
+        color: #52c41a;
+      }
+    }
+    
+    .ant-tree-switcher_close {
+      .anticon {
+        color: #1890ff;
+      }
+    }
+  }
+}
+
+.hierarchy-node {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  
+  &.selected {
+    background: #e6f7ff;
+    border-radius: 4px;
+    padding: 2px 4px;
+    margin: -2px -4px;
+  }
+  
+  .node-title {
+    font-weight: 500;
+    color: #333;
+    font-size: 13px;
+    flex: 1;
+  }
+  
+  .category-tag {
+    font-size: 10px;
+    padding: 1px 4px;
+    border-radius: 6px;
+    margin: 0;
+  }
+  
+  .child-count {
+    color: #999;
+    font-size: 11px;
+  }
+}
+
+.table-panel {
+  min-width: 0; // Prevent flex item from overflowing
+}
+
 .search-controls {
   margin-bottom: 16px;
   
@@ -45,25 +279,20 @@
       flex-shrink: 0;
     }
     
-    .clear-filters {
+    .filter-actions {
       flex-shrink: 0;
+      display: flex;
+      gap: 8px;
       
       button {
         height: 32px;
         display: flex;
         align-items: center;
         gap: 6px;
-        border: 1px solid #d9d9d9;
         border-radius: 6px;
-        background: #fff;
-        color: #666;
         transition: all 0.2s;
-        
-        &:hover:not(:disabled) {
-          border-color: #ff4d4f;
-          color: #ff4d4f;
-          background: #fff2f0;
-        }
+        min-width: 80px;
+        justify-content: center;
         
         &:disabled {
           opacity: 0.4;
@@ -72,6 +301,61 @@
         
         i {
           font-size: 14px;
+        }
+        
+        // Apply button (primary)
+        &[nz-button][nzType="primary"] {
+          &:hover:not(:disabled) {
+            background: #40a9ff;
+            border-color: #40a9ff;
+          }
+        }
+        
+        // Clear All button (default)
+        &[nz-button][nzType="default"] {
+          border: 1px solid #d9d9d9;
+          background: #fff;
+          color: #666;
+          
+          &:hover:not(:disabled) {
+            border-color: #ff4d4f;
+            color: #ff4d4f;
+            background: #fff2f0;
+          }
+        }
+      }
+    }
+    
+    .active-filters {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid #f0f0f0;
+      
+      .active-filters-label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 8px;
+        font-size: 12px;
+        color: #666;
+        font-weight: 500;
+        
+        i {
+          font-size: 12px;
+        }
+      }
+      
+      .active-filters-tags {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        
+        .filter-tag {
+          font-size: 11px;
+          padding: 2px 8px;
+          border-radius: 12px;
+          font-weight: 500;
+          margin: 0;
         }
       }
     }
@@ -142,6 +426,27 @@
   }
 }
 
+.asset-name-link {
+  color: #1890ff;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.2s ease;
+  
+  &:hover {
+    color: #40a9ff;
+    text-decoration: underline;
+  }
+  
+  &:active {
+    color: #0050b3;
+  }
+  
+  strong {
+    font-weight: 600;
+    color: inherit;
+  }
+}
+
 .text-muted {
   color: #999;
   font-size: 12px;
@@ -162,6 +467,7 @@
     border-radius: 8px;
     overflow: hidden;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    table-layout: auto !important; // Override ng-zorro's fixed table layout
     
     .ant-table-thead > tr > th {
       background: #fafafa;
@@ -173,6 +479,12 @@
     .ant-table-tbody > tr:hover > td {
       background: #f5f7fa;
     }
+    
+    .ant-table-tbody > tr:hover .asset-name-link {
+      color: #40a9ff;
+      text-decoration: underline;
+    }
+    
   }
   
   .ant-tag {
@@ -188,6 +500,7 @@
     height: 28px;
     padding: 0 12px;
   }
+  
 }
 
 // Responsive design
@@ -212,12 +525,12 @@
       }
     }
     
-    .clear-filters {
+    .filter-actions {
       width: 100%;
       
       button {
-        width: 100%;
-        justify-content: center;
+        flex: 1;
+        min-width: auto;
       }
     }
   }
@@ -225,6 +538,83 @@
   ::ng-deep .ant-table {
     .ant-table-content {
       overflow-x: auto;
+    }
+    
+  }
+}
+
+// Responsive design for hierarchy layout
+@media (max-width: 1200px) {
+  .content-layout {
+    grid-template-columns: 280px 1fr;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 968px) {
+  .content-layout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  
+  .hierarchy-panel {
+    .hierarchy-card {
+      position: static;
+      max-height: 300px;
+      
+      .ant-card-body {
+        max-height: 250px;
+      }
+    }
+  }
+  
+  .hierarchy-tree {
+    ::ng-deep {
+      .ant-tree-treenode {
+        .ant-tree-node-content-wrapper {
+          padding: 6px 8px;
+        }
+      }
+    }
+  }
+  
+  .hierarchy-node {
+    .node-title {
+      font-size: 14px;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .asset-list-container {
+    padding: 16px;
+  }
+  
+  .page-header {
+    h1 {
+      font-size: 24px;
+    }
+  }
+  
+  .hierarchy-panel {
+    .hierarchy-card {
+      max-height: 250px;
+      
+      .ant-card-body {
+        max-height: 200px;
+        padding: 12px;
+      }
+    }
+    
+    .hierarchy-controls {
+      flex-wrap: wrap;
+      gap: 4px;
+      
+      button {
+        font-size: 11px;
+        padding: 2px 6px;
+        height: 22px;
+      }
     }
   }
 }

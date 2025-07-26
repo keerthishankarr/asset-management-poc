@@ -327,41 +327,95 @@ export class AssetService {
   }
 
   getCustomers(): Observable<Asset[]> {
-    console.log(`Making API call to get customers: ${this.apiUrl}/assets?categoryName=Customer&size=1000`);
+    console.log(`Making API call to get customers: ${this.apiUrl}/assets?categoryName=Customer&size=2000`);
     const params = new HttpParams()
       .set('categoryName', 'Customer')
-      .set('size', '1000'); // Get more customers
+      .set('size', '2000') // Increased size to get more customers
+      .set('sort', 'metadata.lastModifiedOn,desc'); // Get newest customers first
     
     return this.http.get<AssetResponse>(`${this.apiUrl}/assets`, { params })
       .pipe(
         map(response => {
           const allAssets = response.content || [];
-          // Filter to only include actual customers based on multiple criteria
+          // Filter to only include actual customers based on reliable criteria
+          console.log(`Processing ${allAssets.length} assets for customer filtering`);
+          
           const actualCustomers = allAssets.filter(asset => {
+            // Debug logging for the specific customer we're looking for
+            if (asset.assetId.includes('8d56e7d0') || asset.name.toLowerCase().includes('8d56e7d0')) {
+              console.log(`Found asset with ID containing 8d56e7d0:`, {
+                assetId: asset.assetId,
+                name: asset.name,
+                categoryName: asset.categoryName,
+                parentAssetId: asset.parentAssetId,
+                isDeleted: asset.isDeleted
+              });
+            }
+            
             // Must have Customer category
             if (asset.categoryName !== 'Customer') return false;
             
             // Must not have a parent asset (root level)
             if (asset.parentAssetId && asset.parentAssetId !== '') return false;
             
-            // Additional filtering: name should contain "Customer" or be clearly a customer
-            const name = asset.name.toLowerCase();
-            const isLikelyCustomer = name.includes('customer') || 
-                                   name.includes('customerx') ||
-                                   name.match(/^(ams|cms|dev|isp).*customer/i) ||
-                                   name.match(/customer.*\d+$/i);
+            // Must not be deleted
+            if (asset.isDeleted) return false;
             
-            return isLikelyCustomer;
+            return true;
           });
           
           console.log(`Filtered ${allAssets.length} assets to ${actualCustomers.length} actual customers`);
-          console.log('Customer names:', actualCustomers.map(c => c.name));
+          console.log('Customer IDs and names:', actualCustomers.map(c => ({ id: c.assetId, name: c.name })));
+          
+          // Additional check for the specific customer
+          const targetCustomer = actualCustomers.find(c => c.assetId.includes('8d56e7d0'));
+          if (targetCustomer) {
+            console.log('Target customer 8d56e7d0 found in final list:', targetCustomer);
+          } else {
+            console.log('Target customer 8d56e7d0 NOT found in final customer list');
+            // Check if it exists in the raw data
+            const rawMatch = allAssets.find(a => a.assetId.includes('8d56e7d0'));
+            if (rawMatch) {
+              console.log('But found in raw assets:', rawMatch);
+            } else {
+              console.log('Also NOT found in raw assets - may not be loaded yet');
+            }
+          }
+          
           return actualCustomers;
         }),
         catchError((error) => {
           console.error('Failed to load customers, using sample data:', error);
           // Return sample customers when API is not accessible
           return of(this.getSampleCustomers());
+        })
+      );
+  }
+
+  // Method to search for a specific customer by ID (useful for debugging missing customers)
+  searchCustomerById(customerId: string): Observable<Asset | null> {
+    console.log(`Searching for specific customer: ${customerId}`);
+    const params = new HttpParams()
+      .set('searchText', customerId)
+      .set('categoryName', 'Customer')
+      .set('size', '10');
+    
+    return this.http.get<AssetResponse>(`${this.apiUrl}/assets/search`, { params })
+      .pipe(
+        map(response => {
+          const assets = response.content || [];
+          const customer = assets.find(asset => 
+            asset.assetId.includes(customerId) && 
+            asset.categoryName === 'Customer' &&
+            (!asset.parentAssetId || asset.parentAssetId === '') &&
+            !asset.isDeleted
+          );
+          console.log(`Search result for ${customerId}:`, customer);
+          return customer || null;
+        }),
+        catchError((error) => {
+          console.error(`Failed to search for customer ${customerId}:`, error);
+          return of(null);
         })
       );
   }
@@ -559,29 +613,40 @@ export class AssetService {
       params = params.set('searchText', search.trim());
     }
     
-    // Add category filters
+    // Add category filters  
     if (categories && categories.length > 0) {
       categories.forEach(category => {
         params = params.append('categoryNames', category);
       });
+      // Also add single categoryName for backwards compatibility if only one category
+      if (categories.length === 1) {
+        params = params.set('categoryName', categories[0]);
+      }
     }
     
-    // For customer filters, we need to get all assets and filter client-side
-    // since we need to include all assets in the customer hierarchy
     console.log(`Making API call with filters - categories: ${categories}, customers: ${customerIds}, search: ${search}`);
     
     if (customerIds && customerIds.length > 0) {
-      // Load ALL assets to perform customer hierarchy filtering
+      // Load ALL assets to perform client-side filtering for customer hierarchy (complex logic)
+      // Note: Categories will also be filtered client-side when combined with customer filters
+      console.log('🔄 Using CLIENT-SIDE filtering (customer hierarchy + categories + search)');
       return this.getAllAssetsForFiltering().pipe(
         map(allAssets => {
-          // Filter by customer hierarchy
-          let filteredAssets = this.filterAssetsByMultipleCustomers(allAssets, customerIds);
+          let filteredAssets = allAssets;
           
-          // Apply category filters if specified
+          // Filter by customer hierarchy if customer filters are specified
+          if (customerIds && customerIds.length > 0) {
+            filteredAssets = this.filterAssetsByMultipleCustomers(allAssets, customerIds);
+          }
+          
+          // Apply category filters if specified (only when customer filters are also applied)
           if (categories && categories.length > 0) {
+            console.log(`[Client-side] Applying category filter for categories: ${categories}`);
+            console.log(`[Client-side] Before category filter: ${filteredAssets.length} assets`);
             filteredAssets = filteredAssets.filter(asset => 
               categories.includes(asset.categoryName)
             );
+            console.log(`[Client-side] After category filter: ${filteredAssets.length} assets`);
           }
           
           // Apply search filter if specified
@@ -618,11 +683,14 @@ export class AssetService {
         })
       );
     } else {
-      // No customer filter, use the search endpoint
-      const endpoint = (categories.length > 0 || search) ? 
+      // No customer filters - use server-side filtering for categories, search, and combinations
+      // This provides much better scalability
+      const hasFilters = (categories && categories.length > 0) || (search && search.trim());
+      const endpoint = hasFilters ? 
         `${this.apiUrl}/assets/search` : `${this.apiUrl}/assets`;
       
-      console.log(`Making API call to: ${endpoint} with params:`, params.toString());
+      console.log('⚡ Using SERVER-SIDE filtering (categories + search) - SCALABLE!');
+      console.log(`Endpoint: ${endpoint}, Params:`, params.toString());
       return this.http.get<AssetResponse>(endpoint, { params })
         .pipe(
           catchError((error) => {
@@ -720,9 +788,12 @@ export class AssetService {
     
     // Apply category filter
     if (categories && categories.length > 0) {
+      console.log(`[Sample Data] Applying category filter for categories: ${categories}`);
+      console.log(`[Sample Data] Before category filter: ${filteredAssets.length} assets`);
       filteredAssets = filteredAssets.filter(asset => 
         categories.includes(asset.categoryName)
       );
+      console.log(`[Sample Data] After category filter: ${filteredAssets.length} assets`);
     }
     
     // Apply search filter

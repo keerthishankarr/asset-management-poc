@@ -53,10 +53,22 @@
   grid-template-columns: 1fr 400px;
   gap: 16px;
   align-items: start;
+  height: 600px; // Fixed height to ensure consistent layout
 }
 
 .tree-card {
-  min-height: 600px;
+  height: 600px;
+  display: flex;
+  flex-direction: column;
+  
+  // Ensure card content uses full height
+  ::ng-deep .ant-card-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    overflow: hidden;
+  }
   
   .loading-state {
     display: flex;
@@ -71,8 +83,63 @@
   }
 }
 
+// Scrollable container for the tree
+.tree-scroll-container {
+  flex: 1;
+  height: 100%;
+  max-height: 520px; // Explicit max-height to prevent overflow
+  overflow-y: auto;
+  overflow-x: hidden;
+  border: 1px solid #f0f0f0;
+  border-radius: 6px;
+  padding: 8px;
+  background: #fafafa;
+  position: relative; // Establish containing block
+  
+  // Custom scrollbar styling
+  &::-webkit-scrollbar {
+    width: 8px;
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 4px;
+    
+    &:hover {
+      background: #a8a8a8;
+    }
+  }
+}
+
 .asset-tree {
+  height: 100%;
+  
   ::ng-deep {
+    // Force tree to respect container height
+    &.ant-tree {
+      background: transparent;
+      height: 100%;
+      
+      .ant-tree-list {
+        height: 100%;
+      }
+      
+      .ant-tree-list-holder {
+        height: auto !important;
+        max-height: none !important;
+      }
+      
+      .ant-tree-list-holder-inner {
+        align-items: stretch;
+        height: auto;
+      }
+    }
+    
     .ant-tree-treenode {
       padding: 4px 0;
       
@@ -255,9 +322,18 @@
 @media (max-width: 1024px) {
   .hierarchy-layout {
     grid-template-columns: 1fr;
+    height: auto; // Allow natural height on mobile
     
     .details-card, .info-card {
       order: -1;
+    }
+  }
+  
+  .tree-card {
+    height: 500px; // Slightly smaller on tablets
+    
+    .tree-scroll-container {
+      max-height: 420px;
     }
   }
   
@@ -284,6 +360,14 @@
     font-size: 24px;
   }
   
+  .tree-card {
+    height: 400px; // Even smaller on mobile
+    
+    .tree-scroll-container {
+      max-height: 320px;
+    }
+  }
+  
   .action-buttons {
     flex-direction: column;
     
@@ -305,16 +389,34 @@
     }
   }
   
+  // Global tree overrides to ensure height constraints are respected
   .ant-tree {
     background: transparent;
     
     .ant-tree-list-holder-inner {
       align-items: stretch;
     }
+    
+    // Prevent tree from expanding beyond container
+    .ant-tree-list-holder {
+      overflow: visible !important;
+    }
   }
   
   .ant-tag {
     border-radius: 10px;
     font-weight: 500;
+  }
+  
+  // Ensure cards in grid layout respect height
+  .hierarchy-layout .ant-card {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    
+    .ant-card-body {
+      flex: 1;
+      overflow: hidden;
+    }
   }
 }

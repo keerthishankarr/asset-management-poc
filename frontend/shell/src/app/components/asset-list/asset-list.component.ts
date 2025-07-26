@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AssetService, Asset, AssetResponse } from '../../services/asset.service';
+import { NzTreeNodeOptions, NzFormatEmitEvent } from 'ng-zorro-antd/tree';
 
 @Component({
   selector: 'app-asset-list',
@@ -32,6 +33,12 @@ export class AssetListComponent implements OnInit {
   sortField: string | null = null;
   sortOrder: 'ascend' | 'descend' | null = null;
 
+  // Hierarchy tree properties
+  hierarchyNodes: NzTreeNodeOptions[] = [];
+  loadingHierarchy = false;
+  selectedHierarchyNode: any = null;
+  allHierarchyAssets: Asset[] = [];
+
   constructor(
     private assetService: AssetService,
     private router: Router
@@ -49,6 +56,7 @@ export class AssetListComponent implements OnInit {
     this.loadAssets();
     this.loadCategories();
     this.loadCustomers();
+    this.loadHierarchy(); // Load hierarchy tree
     
     // Refresh customers list when returning from customer creation
     this.refreshCustomersIfNeeded();
@@ -77,14 +85,23 @@ export class AssetListComponent implements OnInit {
 
   loadAssets(): void {
     this.loading = true;
-    console.log(`Loading assets - page: ${this.pageIndex}, size: ${this.pageSize}, categories: ${this.selectedCategories}, customers: ${this.selectedCustomers}, search: ${this.searchTerm}`);
+    console.log(`Loading assets - page: ${this.pageIndex}, size: ${this.pageSize}, categories: ${this.selectedCategories}, customers: ${this.selectedCustomers}, search: ${this.searchTerm}, hierarchy: ${this.selectedHierarchyNode?.title}`);
+    
+    // Determine which customers to filter by based on hierarchy selection
+    let customersToFilter = [...this.selectedCustomers];
+    
+    if (this.selectedHierarchyNode) {
+      // Add the selected hierarchy node and its descendants to filter
+      const hierarchyCustomerIds = this.getHierarchyFilterIds();
+      customersToFilter = [...customersToFilter, ...hierarchyCustomerIds];
+    }
     
     // Use the enhanced filtering service method
     this.assetService.getAssetsWithFilters(
       this.pageIndex, 
       this.pageSize, 
       this.selectedCategories, 
-      this.selectedCustomers, 
+      customersToFilter, 
       this.searchTerm, 
       this.sortField || undefined, 
       this.sortOrder || undefined
@@ -180,6 +197,7 @@ export class AssetListComponent implements OnInit {
     this.pendingSearchTerm = '';
     this.pendingSelectedCategories = [];
     this.pendingSelectedCustomers = [];
+    this.selectedHierarchyNode = null; // Clear hierarchy selection too
     this.pageIndex = 0;
     this.loadAssets();
   }
@@ -352,5 +370,261 @@ export class AssetListComponent implements OnInit {
         this.loadingCustomers = false;
       }
     });
+  }
+
+  // Hierarchy tree methods
+  loadHierarchy(): void {
+    this.loadingHierarchy = true;
+    console.log('Loading hierarchy tree...');
+    
+    // Load all assets to build hierarchy
+    this.assetService.getAssets(0, 2000).subscribe({
+      next: (response: AssetResponse) => {
+        const allAssets = response.content || [];
+        this.allHierarchyAssets = allAssets;
+        this.buildHierarchyTree(allAssets);
+        this.loadingHierarchy = false;
+      },
+      error: (error: any) => {
+        console.error('Error loading hierarchy:', error);
+        this.loadingHierarchy = false;
+        this.createSampleHierarchy();
+      }
+    });
+  }
+
+  private buildHierarchyTree(allAssets: Asset[]): void {
+    // Filter for Customer, Depot, Location only
+    const hierarchyAssets = allAssets.filter(asset => 
+      ['Customer', 'Depot', 'Location'].includes(asset.categoryName) && !asset.isDeleted
+    );
+    
+    // Get root customers (no parent)
+    const customers = hierarchyAssets.filter(asset => 
+      asset.categoryName === 'Customer' && (!asset.parentAssetId || asset.parentAssetId === '')
+    );
+    
+    console.log(`Building hierarchy from ${customers.length} customers`);
+    
+    this.hierarchyNodes = customers.map(customer => 
+      this.createHierarchyNode(customer, hierarchyAssets)
+    );
+  }
+
+  private createHierarchyNode(asset: Asset, allAssets: Asset[]): NzTreeNodeOptions {
+    // Find direct children based on category hierarchy: Customer -> Depot -> Location
+    let allowedChildCategories: string[] = [];
+    
+    switch (asset.categoryName) {
+      case 'Customer':
+        allowedChildCategories = ['Depot'];
+        break;
+      case 'Depot':
+        allowedChildCategories = ['Location'];
+        break;
+      case 'Location':
+        allowedChildCategories = []; // Locations are leaf nodes in this hierarchy
+        break;
+    }
+    
+    const children = allAssets.filter(child => 
+      child.parentAssetId === asset.assetId && 
+      allowedChildCategories.includes(child.categoryName) &&
+      !child.isDeleted
+    );
+    
+    return {
+      title: asset.name,
+      key: asset.assetId,
+      icon: this.getHierarchyIconForCategory(asset.categoryName),
+      isLeaf: children.length === 0,
+      expanded: asset.categoryName === 'Customer', // Expand customers by default
+      category: asset.categoryName,
+      assetData: asset,
+      children: children.map(child => this.createHierarchyNode(child, allAssets))
+    };
+  }
+
+  private getHierarchyIconForCategory(category: string): string {
+    const iconMap: { [key: string]: string } = {
+      'Customer': 'user',
+      'Depot': 'home',
+      'Location': 'environment'
+    };
+    return iconMap[category] || 'folder';
+  }
+
+  getHierarchyCategoryColor(category: string): string {
+    const colors: { [key: string]: string } = {
+      'Customer': 'blue',
+      'Depot': 'green',
+      'Location': 'orange'
+    };
+    return colors[category] || 'default';
+  }
+
+  onHierarchyNodeClick(event: NzFormatEmitEvent): void {
+    const node = event.node;
+    if (node) {
+      console.log('Hierarchy node clicked:', node.title, 'Category:', (node.origin as any)?.category);
+      this.selectedHierarchyNode = node.origin;
+      this.pageIndex = 0; // Reset to first page
+      this.loadAssets(); // Reload assets with hierarchy filter
+    }
+  }
+
+  onHierarchyNodeExpand(event: NzFormatEmitEvent): void {
+    const node = event.node;
+    if (node) {
+      console.log(`Hierarchy node ${node.isExpanded ? 'expanded' : 'collapsed'}:`, node.title);
+    }
+  }
+
+  private getHierarchyFilterIds(): string[] {
+    if (!this.selectedHierarchyNode) {
+      return [];
+    }
+    
+    const nodeData = this.selectedHierarchyNode;
+    const assetId = nodeData.key;
+    
+    // Always include the selected node itself
+    const ids = [assetId];
+    
+    // If it's a Customer or Depot, we need to get all descendants
+    // For Location, we just want that location's children
+    if (nodeData.category === 'Customer') {
+      // For customers, we want to show all assets under this customer
+      ids.push(...this.getCustomerDescendantIds(assetId));
+    } else if (nodeData.category === 'Depot') {
+      // For depots, show all assets under this depot
+      ids.push(...this.getDepotDescendantIds(assetId));
+    }
+    // For Location, just the location ID (already added above)
+    
+    return [...new Set(ids)]; // Remove duplicates
+  }
+
+  private getCustomerDescendantIds(customerId: string): string[] {
+    const customerAssets = this.allHierarchyAssets.filter(asset => 
+      this.isAssetDescendantOf(asset, customerId)
+    );
+    return customerAssets.map(asset => asset.assetId);
+  }
+
+  private getDepotDescendantIds(depotId: string): string[] {
+    const depotAssets = this.allHierarchyAssets.filter(asset => 
+      this.isAssetDescendantOf(asset, depotId)
+    );
+    return depotAssets.map(asset => asset.assetId);
+  }
+
+  private isAssetDescendantOf(asset: Asset, ancestorId: string): boolean {
+    if (asset.parentAssetId === ancestorId) {
+      return true;
+    }
+    
+    if (asset.parentAssetId) {
+      const parent = this.allHierarchyAssets.find(a => a.assetId === asset.parentAssetId);
+      if (parent) {
+        return this.isAssetDescendantOf(parent, ancestorId);
+      }
+    }
+    
+    return false;
+  }
+
+  clearTreeSelection(): void {
+    this.selectedHierarchyNode = null;
+    this.pageIndex = 0;
+    this.loadAssets();
+  }
+
+  expandAllTreeNodes(): void {
+    this.expandCollapseTreeNodes(this.hierarchyNodes, true);
+    this.hierarchyNodes = [...this.hierarchyNodes]; // Trigger change detection
+  }
+
+  collapseAllTreeNodes(): void {
+    this.expandCollapseTreeNodes(this.hierarchyNodes, false);
+    this.hierarchyNodes = [...this.hierarchyNodes]; // Trigger change detection
+  }
+
+  private expandCollapseTreeNodes(nodes: NzTreeNodeOptions[], expand: boolean): void {
+    nodes.forEach(node => {
+      node.expanded = expand;
+      if (node.children) {
+        this.expandCollapseTreeNodes(node.children, expand);
+      }
+    });
+  }
+
+  private createSampleHierarchy(): void {
+    this.hierarchyNodes = [
+      {
+        title: 'Sample Customer 1',
+        key: 'sample-customer-1',
+        icon: 'user',
+        isLeaf: false,
+        expanded: true,
+        category: 'Customer',
+        children: [
+          {
+            title: 'Toronto Depot',
+            key: 'sample-depot-1',
+            icon: 'home',
+            isLeaf: false,
+            expanded: false,
+            category: 'Depot',
+            children: [
+              {
+                title: 'Downtown Location',
+                key: 'sample-location-1',
+                icon: 'environment',
+                isLeaf: true,
+                category: 'Location',
+                children: []
+              },
+              {
+                title: 'Uptown Location',
+                key: 'sample-location-2',
+                icon: 'environment',
+                isLeaf: true,
+                category: 'Location',
+                children: []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        title: 'Sample Customer 2',
+        key: 'sample-customer-2',
+        icon: 'user',
+        isLeaf: false,
+        expanded: true,
+        category: 'Customer',
+        children: [
+          {
+            title: 'Montreal Depot',
+            key: 'sample-depot-2',
+            icon: 'home',
+            isLeaf: false,
+            expanded: false,
+            category: 'Depot',
+            children: [
+              {
+                title: 'Central Location',
+                key: 'sample-location-3',
+                icon: 'environment',
+                isLeaf: true,
+                category: 'Location',
+                children: []
+              }
+            ]
+          }
+        ]
+      }
+    ];
   }
 }

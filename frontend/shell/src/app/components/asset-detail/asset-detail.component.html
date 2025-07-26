@@ -7,39 +7,39 @@
   <!-- Asset Details -->
   <div *ngIf="!loading && asset" class="asset-content">
     <!-- Header -->
-    <div class="detail-header" style="margin-bottom: 24px;">
-      <!-- First Row: Back button (left) and Edit button (right) -->
-      <div class="header-controls" style="display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 16px; clear: both;">
-        <button nz-button nzType="default" (click)="goBack()" class="back-btn">
+    <div class="asset-detail-header">
+      <!-- Row 1: Back button only (top-left corner) -->
+      <div class="back-button-row">
+        <button nz-button nzType="default" (click)="goBack()" class="back-button">
           <i nz-icon nzType="arrow-left"></i>
           Back to Assets
         </button>
-        
-        <!-- Edit Controls (Customer and Depot) - positioned on the right -->
-        <div *ngIf="isEditableAsset()" class="edit-controls">
-          <button *ngIf="!isEditMode" nz-button nzType="primary" (click)="enableEditMode()">
-            <i nz-icon nzType="edit"></i> Edit {{ asset.categoryName }} Details
-          </button>
-          <div *ngIf="isEditMode" class="edit-actions" style="display: flex; gap: 8px;">
-            <button nz-button nzType="primary" (click)="saveAsset()" [nzLoading]="saving">
-              <i nz-icon nzType="save"></i> Save Changes
-            </button>
-            <button nz-button nzType="default" (click)="cancelEdit()" [disabled]="saving">
-              <i nz-icon nzType="close"></i> Cancel
-            </button>
-          </div>
-        </div>
-        <!-- Spacer to ensure nothing else appears on this row -->
-        <div *ngIf="!isEditableAsset()" style="width: 1px;"></div>
       </div>
       
-      <!-- Second Row: Asset name and category (completely separate row) -->
-      <div class="asset-title-row" style="display: block; width: 100%; clear: both;">
-        <div style="display: flex; align-items: center; gap: 16px;">
-          <h1 style="margin: 0; font-size: 24px; font-weight: 600;">{{ asset.name }}</h1>
-          <nz-tag [nzColor]="getCategoryColor(asset.categoryName)" class="category-tag" style="font-size: 14px;">
+      <!-- Row 2: Asset name + category (left) and Edit button (right) -->
+      <div class="title-row">
+        <div class="title-left">
+          <h1 class="asset-title">{{ asset.name }}</h1>
+          <nz-tag [nzColor]="getCategoryColor(asset.categoryName)" class="category-tag">
             {{ asset.categoryName }}
           </nz-tag>
+        </div>
+        
+        <div class="title-right">
+          <!-- Edit Controls (Customer and Depot) -->
+          <div *ngIf="isEditableAsset()" class="edit-controls">
+            <button *ngIf="!isEditMode" nz-button nzType="primary" (click)="enableEditMode()" class="edit-button">
+              <i nz-icon nzType="edit"></i> Edit {{ asset.categoryName }} Details
+            </button>
+            <div *ngIf="isEditMode" class="edit-actions">
+              <button nz-button nzType="primary" (click)="saveAsset()" [nzLoading]="saving">
+                <i nz-icon nzType="save"></i> Save Changes
+              </button>
+              <button nz-button nzType="default" (click)="cancelEdit()" [disabled]="saving">
+                <i nz-icon nzType="close"></i> Cancel
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1501,7 +1501,7 @@
     </div>
 
     <!-- Child Assets Table (for non-EVSE assets) -->
-    <nz-card nzTitle="Child Assets" class="children-card" *ngIf="asset.categoryName !== 'EVSE' && childAssets.length > 0">
+    <nz-card nzTitle="Child Assets (All Levels)" class="children-card" *ngIf="asset.categoryName !== 'EVSE' && childAssets.length > 0">
       <!-- Search and Filter Controls -->
       <div class="child-assets-controls" style="margin-bottom: 16px; display: flex; gap: 16px; align-items: center;">
         <nz-input-group nzPrefixIcon="search" style="width: 300px;">
@@ -1587,8 +1587,8 @@
     </nz-card>
 
     <!-- No Child Assets Message (for non-EVSE assets) -->
-    <nz-card nzTitle="Child Assets" class="children-card" *ngIf="asset.categoryName !== 'EVSE' && childAssets.length === 0">
-      <nz-empty nzNotFoundImage="simple" nzNotFoundContent="No child assets found"></nz-empty>
+    <nz-card nzTitle="Child Assets (All Levels)" class="children-card" *ngIf="asset.categoryName !== 'EVSE' && childAssets.length === 0">
+      <nz-empty nzNotFoundImage="simple" nzNotFoundContent="No child assets found at any level in the hierarchy"></nz-empty>
     </nz-card>
 
     <!-- Actions -->

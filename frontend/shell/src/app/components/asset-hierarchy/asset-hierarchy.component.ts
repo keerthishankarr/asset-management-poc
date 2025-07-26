@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, AfterViewInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AssetService, Asset } from '../../services/asset.service';
 import { NzTreeNodeOptions, NzFormatEmitEvent } from 'ng-zorro-antd/tree';
@@ -8,7 +8,7 @@ import { NzTreeNodeOptions, NzFormatEmitEvent } from 'ng-zorro-antd/tree';
   templateUrl: './asset-hierarchy.component.html',
   styleUrls: ['./asset-hierarchy.component.scss']
 })
-export class AssetHierarchyComponent implements OnInit {
+export class AssetHierarchyComponent implements OnInit, AfterViewInit {
   nodes: NzTreeNodeOptions[] = [];
   originalNodes: NzTreeNodeOptions[] = []; // Keep original nodes for search
   loading = false;
@@ -18,11 +18,19 @@ export class AssetHierarchyComponent implements OnInit {
 
   constructor(
     private assetService: AssetService,
-    private router: Router
+    private router: Router,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
     this.loadHierarchy();
+  }
+
+  ngAfterViewInit(): void {
+    // Ensure tree renders properly after view initialization
+    setTimeout(() => {
+      this.cdr.detectChanges();
+    }, 100);
   }
 
   loadHierarchy(): void {
@@ -57,6 +65,8 @@ export class AssetHierarchyComponent implements OnInit {
             this.allAssets = allAssets;
             this.buildHierarchyFromCache();
             this.loading = false;
+            // Ensure tree height constraints are applied after loading
+            this.enforceTreeHeight();
           }
         },
         error: (error) => {
@@ -64,6 +74,8 @@ export class AssetHierarchyComponent implements OnInit {
           console.log('Falling back to sample hierarchy...');
           this.createSampleHierarchy();
           this.loading = false;
+          // Ensure tree height constraints are applied after loading
+          this.enforceTreeHeight();
         }
       });
   }
@@ -452,6 +464,19 @@ export class AssetHierarchyComponent implements OnInit {
   refreshTree(): void {
     console.log('Refreshing tree structure...');
     this.nodes = [...this.nodes]; // Force Angular change detection
+    this.cdr.detectChanges(); // Force change detection
+  }
+
+  // Method to ensure tree height constraints are applied
+  enforceTreeHeight(): void {
+    setTimeout(() => {
+      const treeElements = document.querySelectorAll('.tree-scroll-container .ant-tree');
+      treeElements.forEach((element) => {
+        const htmlElement = element as HTMLElement;
+        htmlElement.style.height = '100%';
+        htmlElement.style.maxHeight = 'none';
+      });
+    }, 50);
   }
 
   // Method to get tree statistics for debugging

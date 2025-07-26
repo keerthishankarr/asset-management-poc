@@ -50,17 +50,18 @@
           <nz-spin nzSize="large" nzTip="Loading hierarchy..."></nz-spin>
         </div>
         
-        <nz-tree
-          *ngIf="!loading"
-          [nzData]="nodes"
-          [nzShowIcon]="true"
-          [nzShowLine]="true"
-          [nzExpandedIcon]="expandedIconTpl"
-          [nzTreeTemplate]="nzTreeTemplate"
-          (nzClick)="onNodeClick($event)"
-          (nzExpandChange)="onNodeExpand($event)"
-          class="asset-tree"
-        >
+        <!-- Scrollable Tree Container -->
+        <div class="tree-scroll-container" *ngIf="!loading">
+          <nz-tree
+            [nzData]="nodes"
+            [nzShowIcon]="true"
+            [nzShowLine]="true"
+            [nzExpandedIcon]="expandedIconTpl"
+            [nzTreeTemplate]="nzTreeTemplate"
+            (nzClick)="onNodeClick($event)"
+            (nzExpandChange)="onNodeExpand($event)"
+            class="asset-tree"
+          >
           <ng-template #expandedIconTpl let-node let-origin="origin">
             <i nz-icon [nzType]="node.isExpanded ? 'minus-square' : 'plus-square'" *ngIf="!origin.isLeaf"></i>
             <i nz-icon [nzType]="origin.icon" *ngIf="origin.isLeaf"></i>
@@ -81,7 +82,8 @@
               </span>
             </div>
           </ng-template>
-        </nz-tree>
+          </nz-tree>
+        </div>
 
         <div *ngIf="!loading && nodes.length === 0" class="empty-state">
           <nz-empty 

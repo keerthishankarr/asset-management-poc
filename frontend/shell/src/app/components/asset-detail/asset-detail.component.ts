@@ -485,26 +485,22 @@ export class AssetDetailComponent implements OnInit {
   loadChildAssets(): void {
     if (!this.asset) return;
     
-    // Load child assets that have this asset as parent
-    // Use larger size to ensure we get all potential children
-    this.assetService.getAssets(0, 1000)
+    // Load all descendants (children, grandchildren, etc.) for this asset
+    this.assetService.getAssetDescendants(this.asset.assetId)
       .subscribe({
-        next: (response) => {
-          const allAssets = response.content || [];
-          this.childAssets = allAssets.filter(child => 
-            child.parentAssetId === this.asset!.assetId
-          );
+        next: (descendants) => {
+          this.childAssets = descendants || [];
           
-          // Extract unique categories from child assets
+          // Extract unique categories from descendant assets
           this.childCategories = [...new Set(this.childAssets.map(child => child.categoryName))];
           
           // Initialize filtered list
           this.filterChildAssets();
           
-          console.log(`Found ${this.childAssets.length} child assets for ${this.asset!.name}`);
+          console.log(`Found ${this.childAssets.length} descendant assets for ${this.asset!.name}`);
         },
         error: (error) => {
-          console.error('Error loading child assets:', error);
+          console.error('Error loading descendant assets:', error);
           this.childAssets = [];
           this.filteredChildAssets = [];
           this.childCategories = [];

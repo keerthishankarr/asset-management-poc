@@ -1,70 +1,172 @@
 <div class="asset-list-container">
   <!-- Header -->
   <div class="page-header">
-    <h1>Asset Management</h1>
-    <p>Manage and view your {{total}} assets across different categories</p>
-  </div>
-
-  <!-- Search and Filter Controls -->
-  <nz-card class="search-controls">
-    <div class="search-row">
-      <div class="search-input">
-        <nz-input-group nzPrefixIcon="search">
-          <input 
-            type="text" 
-            nz-input 
-            placeholder="Search assets..." 
-            [(ngModel)]="searchTerm"
-            (keyup.enter)="onSearch()"
-          />
-        </nz-input-group>
-        <button nz-button nzType="primary" (click)="onSearch()">Search</button>
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <div>
+        <h1>Asset Management</h1>
+        <p>Manage and view your {{total}} assets across different categories. Click on asset names to view details.</p>
       </div>
-      
-      <div class="filter-select">
-        <nz-select 
-          [(ngModel)]="selectedCategories" 
-          nzMode="multiple"
-          nzPlaceHolder="Select Categories"
-          nzAllowClear
-          (ngModelChange)="onCategoryChange()"
-          style="width: 250px"
-        >
-          <nz-option *ngFor="let category of categories" [nzValue]="category" [nzLabel]="category"></nz-option>
-        </nz-select>
-      </div>
-      
-      <div class="filter-select">
-        <nz-select 
-          [(ngModel)]="selectedCustomers" 
-          nzMode="multiple"
-          nzPlaceHolder="Select Customers"
-          nzAllowClear
-          (ngModelChange)="onCustomerChange()"
-          style="width: 300px"
-          [nzLoading]="loadingCustomers"
-        >
-          <nz-option *ngFor="let customer of customers" [nzValue]="customer.assetId" [nzLabel]="customer.name"></nz-option>
-        </nz-select>
-      </div>
-      
-      <div class="clear-filters">
-        <button 
-          nz-button 
-          nzType="default" 
-          nzSize="default"
-          (click)="clearAllFilters()"
-          [disabled]="!searchTerm && selectedCategories.length === 0 && selectedCustomers.length === 0"
-          title="Clear all filters and search"
-        >
-          <i nz-icon nzType="clear" nzTheme="outline"></i>
-          Clear All
+      <div class="add-asset-controls">
+        <button nz-button nzType="primary" (click)="addCustomerAsset()" style="margin-right: 8px;">
+          <i nz-icon nzType="plus"></i>
+          Add Customer
+        </button>
+        <button nz-button nzType="default" (click)="addDepotAsset()">
+          <i nz-icon nzType="plus"></i>
+          Add Depot
         </button>
       </div>
     </div>
-  </nz-card>
+  </div>
 
-  <!-- Assets Table -->
+  <!-- Main Content Layout -->
+  <div class="content-layout">
+    <!-- Left Side: Hierarchy Tree -->
+    <div class="hierarchy-panel">
+      <nz-card nzTitle="Asset Hierarchy" class="hierarchy-card">
+        <div class="hierarchy-content">
+          <div class="hierarchy-controls">
+            <button nz-button nzType="text" nzSize="small" (click)="expandAllTreeNodes()" title="Expand all nodes">
+              <i nz-icon nzType="plus-square"></i>
+              Expand All
+            </button>
+            <button nz-button nzType="text" nzSize="small" (click)="collapseAllTreeNodes()" title="Collapse all nodes">
+              <i nz-icon nzType="minus-square"></i>
+              Collapse All
+            </button>
+            <button nz-button nzType="text" nzSize="small" (click)="clearTreeSelection()" title="Clear selection" *ngIf="selectedHierarchyNode">
+              <i nz-icon nzType="close"></i>
+              Clear
+            </button>
+          </div>
+          
+          <div *ngIf="loadingHierarchy" class="hierarchy-loading">
+            <nz-spin nzSize="small" nzTip="Loading hierarchy..."></nz-spin>
+          </div>
+          
+          <div *ngIf="!loadingHierarchy" class="hierarchy-tree-container">
+            <nz-tree
+              [nzData]="hierarchyNodes"
+              [nzShowIcon]="true"
+              [nzShowLine]="true"
+              [nzExpandedIcon]="expandedIconTpl"
+              [nzTreeTemplate]="hierarchyTreeTemplate"
+              (nzClick)="onHierarchyNodeClick($event)"
+              (nzExpandChange)="onHierarchyNodeExpand($event)"
+              class="hierarchy-tree"
+            >
+              <ng-template #expandedIconTpl let-node let-origin="origin">
+                <i nz-icon [nzType]="node.isExpanded ? 'minus-square' : 'plus-square'" *ngIf="!origin.isLeaf"></i>
+                <i nz-icon [nzType]="origin.icon" *ngIf="origin.isLeaf"></i>
+              </ng-template>
+              
+              <ng-template #hierarchyTreeTemplate let-node let-origin="origin">
+                <div class="hierarchy-node" [class.selected]="origin.key === selectedHierarchyNode?.key">
+                  <span class="node-title">{{ node.title }}</span>
+                  <nz-tag 
+                    [nzColor]="getHierarchyCategoryColor(origin.category)" 
+                    class="category-tag"
+                    *ngIf="origin.category"
+                    nzSize="small"
+                  >
+                    {{ origin.category }}
+                  </nz-tag>
+                  <span class="child-count" *ngIf="!origin.isLeaf && origin.children">
+                    ({{ origin.children.length }})
+                  </span>
+                </div>
+              </ng-template>
+            </nz-tree>
+          </div>
+
+          <div *ngIf="!loadingHierarchy && hierarchyNodes.length === 0" class="hierarchy-empty">
+            <nz-empty 
+              nzNotFoundImage="simple"
+              nzNotFoundContent="No hierarchy data available"
+              nzNotFoundFooter="Assets will appear here when loaded"
+            ></nz-empty>
+          </div>
+        </div>
+      </nz-card>
+    </div>
+
+    <!-- Right Side: Search, Filters, and Table -->
+    <div class="table-panel">
+      <!-- Search and Filter Controls -->
+      <nz-card class="search-controls">
+        <div class="search-row">
+          <div class="search-input">
+            <nz-input-group nzPrefixIcon="search">
+              <input 
+                type="text" 
+                nz-input 
+                placeholder="Search assets..." 
+                [(ngModel)]="pendingSearchTerm"
+                (keyup.enter)="applyFilters()"
+              />
+            </nz-input-group>
+          </div>
+          
+          <div class="filter-select">
+            <nz-select 
+              [(ngModel)]="pendingSelectedCategories" 
+              nzMode="multiple"
+              nzPlaceHolder="Select Categories"
+              nzAllowClear
+              (ngModelChange)="onCategoryChange()"
+              style="width: 200px"
+            >
+              <nz-option *ngFor="let category of categories" [nzValue]="category" [nzLabel]="category"></nz-option>
+            </nz-select>
+          </div>
+          
+          <div class="filter-actions">
+            <button 
+              nz-button 
+              nzType="primary" 
+              nzSize="default"
+              (click)="applyFilters()"
+              [disabled]="!hasFilterChanges()"
+              title="Apply selected filters"
+            >
+              <i nz-icon nzType="search" nzTheme="outline"></i>
+              Apply
+            </button>
+            <button 
+              nz-button 
+              nzType="default" 
+              nzSize="default"
+              (click)="clearAllFilters()"
+              [disabled]="!searchTerm && selectedCategories.length === 0 && !pendingSearchTerm && pendingSelectedCategories.length === 0"
+              title="Clear all filters and search"
+            >
+              <i nz-icon nzType="clear" nzTheme="outline"></i>
+              Clear All
+            </button>
+          </div>
+        </div>
+        
+        <!-- Active Filters Display -->
+        <div class="active-filters" *ngIf="searchTerm || selectedCategories.length > 0 || selectedHierarchyNode">
+          <div class="active-filters-label">
+            <i nz-icon nzType="filter" nzTheme="outline"></i>
+            Active Filters:
+          </div>
+          <div class="active-filters-tags">
+            <nz-tag *ngIf="searchTerm" nzColor="blue" class="filter-tag">
+              Search: "{{ searchTerm }}"
+            </nz-tag>
+            <nz-tag *ngFor="let category of selectedCategories" nzColor="green" class="filter-tag">
+              Category: {{ category }}
+            </nz-tag>
+            <nz-tag *ngIf="selectedHierarchyNode" nzColor="purple" class="filter-tag">
+              Hierarchy: {{ selectedHierarchyNode.title }} ({{ selectedHierarchyNode.category }})
+            </nz-tag>
+          </div>
+        </div>
+      </nz-card>
+
+      <!-- Assets Table -->
   <nz-table 
     #assetsTable 
     [nzData]="assets" 
@@ -88,7 +190,7 @@
           [nzSortFn]="true"
           (nzSortOrderChange)="onSortChange('name', $event)"
           nzResizable
-          nzWidth="200px"
+          nzWidth="250px"
         >
           Asset Name
         </th>
@@ -128,18 +230,18 @@
         >
           Last Modified
         </th>
-        <th 
-          nzResizable
-          nzWidth="120px"
-        >
-          Actions
-        </th>
       </tr>
     </thead>
     <tbody>
       <tr *ngFor="let asset of assets; trackBy: trackByAssetId">
         <td>
-          <strong>{{ asset.name }}</strong>
+          <a 
+            class="asset-name-link" 
+            (click)="viewAsset(asset)"
+            [title]="'Click to view details for ' + asset.name"
+          >
+            <strong>{{ asset.name }}</strong>
+          </a>
           <br>
           <small class="text-muted" *ngIf="asset.data?.region">{{ asset.data.region }}</small>
         </td>
@@ -182,27 +284,19 @@
         <td>
           {{ formatDate(asset.lastModifiedOn) }}
         </td>
-        <td>
-          <button 
-            nz-button 
-            nzType="primary" 
-            nzSize="small"
-            (click)="viewAsset(asset)"
-          >
-            View Details
-          </button>
-        </td>
       </tr>
     </tbody>
   </nz-table>
 
-  <!-- Empty State -->
-  <div *ngIf="!loading && assets.length === 0" class="empty-state">
-    <nz-empty 
-      nzNotFoundImage="simple"
-      nzNotFoundContent="No assets found"
-    >
-      <p>Try adjusting your search criteria or filters</p>
-    </nz-empty>
+      <!-- Empty State -->
+      <div *ngIf="!loading && assets.length === 0" class="empty-state">
+        <nz-empty 
+          nzNotFoundImage="simple"
+          nzNotFoundContent="No assets found"
+        >
+          <p>Try adjusting your search criteria or filters</p>
+        </nz-empty>
+      </div>
+    </div>
   </div>
 </div>
