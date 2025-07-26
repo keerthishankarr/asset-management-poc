@@ -20,6 +20,11 @@ export class AssetListComponent implements OnInit {
   customers: Asset[] = [];
   loadingCustomers = false;
   
+  // Pending filters (not yet applied)
+  pendingSearchTerm = '';
+  pendingSelectedCategories: string[] = [];
+  pendingSelectedCustomers: string[] = [];
+  
   // Parent asset mapping for dynamic lookup
   parentAssetMap: Map<string, string> = new Map();
   
@@ -34,10 +39,40 @@ export class AssetListComponent implements OnInit {
 
   ngOnInit(): void {
     console.log(`Component initialized - pageIndex: ${this.pageIndex}, pageSize: ${this.pageSize}`);
+    
+    // Initialize pending filters to match current filters
+    this.pendingSearchTerm = this.searchTerm;
+    this.pendingSelectedCategories = [...this.selectedCategories];
+    this.pendingSelectedCustomers = [...this.selectedCustomers];
+    
     this.loadAllAssetsForMapping(); // Load parent asset mapping first
     this.loadAssets();
     this.loadCategories();
     this.loadCustomers();
+    
+    // Refresh customers list when returning from customer creation
+    this.refreshCustomersIfNeeded();
+  }
+
+  refreshCustomersIfNeeded(): void {
+    // Check if we're returning from customer creation (could be indicated by a query param)
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('refresh') === 'customers') {
+      const createdAssetId = urlParams.get('created');
+      setTimeout(() => {
+        this.loadCustomers();
+        this.loadAssets(); // Also refresh the main assets list
+        
+        // Show success message if a customer was just created
+        if (createdAssetId) {
+          console.log(`Customer created successfully with ID: ${createdAssetId}`);
+          // You could add a toast notification here if desired
+        }
+        
+        // Clean up the URL
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }, 100);
+    }
   }
 
   loadAssets(): void {
@@ -95,13 +130,13 @@ export class AssetListComponent implements OnInit {
   }
 
   onSearch(): void {
-    this.pageIndex = 0;
-    this.loadAssets();
+    // No longer auto-applies - just updates pending search term
+    // Search will be applied when Apply button is clicked
   }
 
   onCategoryChange(): void {
-    this.pageIndex = 0;
-    this.loadAssets();
+    // No longer auto-applies - just updates pending categories
+    // Categories will be applied when Apply button is clicked
   }
 
   loadCustomers(): void {
@@ -121,16 +156,39 @@ export class AssetListComponent implements OnInit {
   }
 
   onCustomerChange(): void {
+    // No longer auto-applies - just updates pending customers
+    // Customers will be applied when Apply button is clicked
+  }
+
+  applyFilters(): void {
+    // Apply pending filters to active filters
+    this.searchTerm = this.pendingSearchTerm;
+    this.selectedCategories = [...this.pendingSelectedCategories];
+    this.selectedCustomers = [...this.pendingSelectedCustomers];
+    console.log('Applying filters - selectedCategories:', this.selectedCategories);
+    console.log('Applying filters - selectedCustomers:', this.selectedCustomers);
+    console.log('Applying filters - searchTerm:', this.searchTerm);
     this.pageIndex = 0;
     this.loadAssets();
   }
 
   clearAllFilters(): void {
+    // Clear both active and pending filters
     this.searchTerm = '';
     this.selectedCategories = [];
     this.selectedCustomers = [];
+    this.pendingSearchTerm = '';
+    this.pendingSelectedCategories = [];
+    this.pendingSelectedCustomers = [];
     this.pageIndex = 0;
     this.loadAssets();
+  }
+
+  hasFilterChanges(): boolean {
+    // Check if there are any pending filter changes
+    return this.pendingSearchTerm !== this.searchTerm ||
+           JSON.stringify(this.pendingSelectedCategories.sort()) !== JSON.stringify(this.selectedCategories.sort()) ||
+           JSON.stringify(this.pendingSelectedCustomers.sort()) !== JSON.stringify(this.selectedCustomers.sort());
   }
 
   onPageChange(page: number): void {
@@ -239,5 +297,60 @@ export class AssetListComponent implements OnInit {
     }
     
     document.body.removeChild(textArea);
+  }
+
+  addCustomerAsset(): void {
+    this.router.navigate(['/assets/create/customer']);
+  }
+
+  addDepotAsset(): void {
+    this.router.navigate(['/assets/create/depot']);
+  }
+
+  getCustomerNameById(customerId: string): string {
+    const customer = this.customers.find(c => c.assetId === customerId);
+    return customer ? customer.name : customerId;
+  }
+
+  // Debug method to search for specific customer
+  searchSpecificCustomer(customerId: string): void {
+    console.log(`Manually searching for customer: ${customerId}`);
+    this.assetService.searchCustomerById(customerId).subscribe({
+      next: (customer) => {
+        if (customer) {
+          console.log('Customer found via search:', customer);
+        } else {
+          console.log('Customer not found via search');
+        }
+      },
+      error: (error) => {
+        console.error('Error searching for customer:', error);
+      }
+    });
+  }
+
+  // Debug method to force refresh customers
+  forceRefreshCustomers(): void {
+    console.log('Force refreshing customer list...');
+    this.loadingCustomers = true;
+    this.assetService.getCustomers().subscribe({
+      next: (customers) => {
+        console.log('Force refresh result:', customers);
+        this.customers = customers;
+        this.loadingCustomers = false;
+        
+        // Check if target customer is now in the list
+        const targetCustomer = customers.find(c => c.assetId.includes('8d56e7d0'));
+        if (targetCustomer) {
+          console.log('Target customer found after force refresh:', targetCustomer);
+        } else {
+          console.log('Target customer still not found after force refresh');
+        }
+      },
+      error: (error) => {
+        console.error('Error force refreshing customers:', error);
+        this.loadingCustomers = false;
+      }
+    });
   }
 }

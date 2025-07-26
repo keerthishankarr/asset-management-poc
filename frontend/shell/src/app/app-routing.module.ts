@@ -1,0 +1,27 @@
+import { NgModule } from '@angular/core';
+import { RouterModule, Routes } from '@angular/router';
+import { AssetListComponent } from './components/asset-list/asset-list.component';
+import { AssetDetailComponent } from './components/asset-detail/asset-detail.component';
+import { AssetHierarchyComponent } from './components/asset-hierarchy/asset-hierarchy.component';
+import { MfeHostComponent } from './components/mfe-host/mfe-host.component';
+import { SimpleDemoComponent } from './components/simple-demo/simple-demo.component';
+import { CreateCustomerComponent } from './components/create-customer/create-customer.component';
+import { CreateDepotComponent } from './components/create-depot/create-depot.component';
+
+const routes: Routes = [
+  { path: '', component: SimpleDemoComponent },
+  { path: 'demo', component: SimpleDemoComponent },
+  { path: 'assets', component: AssetListComponent },
+  { path: 'assets/create/customer', component: CreateCustomerComponent },
+  { path: 'assets/create/depot', component: CreateDepotComponent },
+  { path: 'assets/:id', component: AssetDetailComponent },
+  { path: 'hierarchy', component: AssetHierarchyComponent },
+  { path: 'dashboard', component: MfeHostComponent },
+  { path: '**', redirectTo: '/demo' }
+];
+
+@NgModule({
+  imports: [RouterModule.forRoot(routes)],
+  exports: [RouterModule]
+})
+export class AppRoutingModule { }
