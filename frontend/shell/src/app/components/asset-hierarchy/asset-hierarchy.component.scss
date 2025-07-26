@@ -1,0 +1,320 @@
+.hierarchy-container {
+  padding: 24px;
+  background: #f5f5f5;
+  min-height: 100vh;
+}
+
+.page-header {
+  margin-bottom: 24px;
+  
+  h1 {
+    margin: 0;
+    color: #1890ff;
+    font-size: 28px;
+    font-weight: 600;
+  }
+  
+  p {
+    margin: 8px 0 0 0;
+    color: #666;
+    font-size: 14px;
+  }
+}
+
+.hierarchy-content {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.controls-card {
+  margin-bottom: 16px;
+  
+  .controls-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    
+    .search-section {
+      flex: 1;
+      min-width: 300px;
+    }
+    
+    .action-buttons {
+      display: flex;
+      gap: 8px;
+    }
+  }
+}
+
+.hierarchy-layout {
+  display: grid;
+  grid-template-columns: 1fr 400px;
+  gap: 16px;
+  align-items: start;
+}
+
+.tree-card {
+  min-height: 600px;
+  
+  .loading-state {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 400px;
+  }
+  
+  .empty-state {
+    text-align: center;
+    padding: 48px;
+  }
+}
+
+.asset-tree {
+  ::ng-deep {
+    .ant-tree-treenode {
+      padding: 4px 0;
+      
+      .ant-tree-node-content-wrapper {
+        border-radius: 4px;
+        transition: all 0.3s;
+        padding: 4px 8px;
+        
+        &:hover {
+          background: #f0f2ff;
+          cursor: pointer;
+        }
+        
+        &.ant-tree-node-selected {
+          background: #e6f7ff;
+          border: 1px solid #1890ff;
+        }
+      }
+      
+      .ant-tree-iconEle {
+        width: 24px;
+        height: 24px;
+        line-height: 24px;
+        text-align: center;
+        margin-right: 8px;
+        
+        .anticon {
+          font-size: 16px;
+          color: #666;
+        }
+      }
+    }
+    
+    .ant-tree-switcher {
+      width: 24px;
+      height: 24px;
+      line-height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      
+      &:hover {
+        background: #f0f0f0;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      
+      .anticon {
+        font-size: 14px;
+        color: #1890ff;
+        transition: all 0.2s;
+        
+        &:hover {
+          color: #40a9ff;
+        }
+      }
+    }
+    
+    // Make expand/collapse more obvious
+    .ant-tree-switcher_open {
+      .anticon {
+        color: #52c41a;
+      }
+    }
+    
+    .ant-tree-switcher_close {
+      .anticon {
+        color: #1890ff;
+      }
+    }
+  }
+}
+
+.tree-node {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+  
+  .node-title {
+    font-weight: 500;
+    color: #333;
+    flex: 1;
+  }
+  
+  .category-tag {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 8px;
+  }
+  
+  .child-count {
+    color: #999;
+    font-size: 12px;
+  }
+}
+
+.details-card, .info-card {
+  .node-details {
+    .detail-section {
+      margin-bottom: 16px;
+      
+      h3 {
+        margin: 0 0 8px 0;
+        color: #333;
+        font-size: 18px;
+      }
+    }
+    
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid #f0f0f0;
+      
+      &:last-child {
+        border-bottom: none;
+      }
+      
+      .label {
+        font-weight: 500;
+        color: #666;
+      }
+      
+      .value {
+        color: #333;
+        word-break: break-word;
+      }
+    }
+    
+    .detail-actions {
+      margin-top: 16px;
+      
+      button {
+        width: 100%;
+      }
+    }
+  }
+}
+
+.instructions {
+  p {
+    margin-bottom: 12px;
+    color: #333;
+  }
+  
+  ul {
+    margin-bottom: 20px;
+    padding-left: 20px;
+    
+    li {
+      margin-bottom: 6px;
+      color: #666;
+    }
+  }
+  
+  .legend {
+    h4 {
+      margin: 16px 0 8px 0;
+      color: #333;
+      font-size: 14px;
+    }
+    
+    .category-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      
+      .ant-tag {
+        margin: 0;
+        font-size: 11px;
+        padding: 2px 8px;
+      }
+    }
+  }
+}
+
+// Responsive design
+@media (max-width: 1024px) {
+  .hierarchy-layout {
+    grid-template-columns: 1fr;
+    
+    .details-card, .info-card {
+      order: -1;
+    }
+  }
+  
+  .controls-card .controls-row {
+    flex-direction: column;
+    align-items: stretch;
+    
+    .search-section {
+      min-width: auto;
+    }
+    
+    .action-buttons {
+      justify-content: center;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .hierarchy-container {
+    padding: 16px;
+  }
+  
+  .page-header h1 {
+    font-size: 24px;
+  }
+  
+  .action-buttons {
+    flex-direction: column;
+    
+    button {
+      width: 100%;
+    }
+  }
+}
+
+// NG-Zorro overrides
+::ng-deep {
+  .ant-card {
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    
+    .ant-card-head-title {
+      font-weight: 600;
+      color: #333;
+    }
+  }
+  
+  .ant-tree {
+    background: transparent;
+    
+    .ant-tree-list-holder-inner {
+      align-items: stretch;
+    }
+  }
+  
+  .ant-tag {
+    border-radius: 10px;
+    font-weight: 500;
+  }
+}

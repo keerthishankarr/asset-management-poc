@@ -1,0 +1,171 @@
+<div class="hierarchy-container">
+  <!-- Header -->
+  <div class="page-header">
+    <h1>Customer Asset Hierarchy</h1>
+    <p>Explore customer-based asset hierarchies with complete descendant trees</p>
+  </div>
+
+  <div class="hierarchy-content">
+    <!-- Controls -->
+    <nz-card class="controls-card">
+      <div class="controls-row">
+        <div class="search-section">
+          <nz-input-group nzPrefixIcon="search" nzSuffixIcon="close-circle" [nzSuffix]="clearSearchTpl">
+            <input 
+              type="text" 
+              nz-input 
+              placeholder="Search customers, assets, categories..." 
+              [(ngModel)]="searchValue"
+              (keyup.enter)="onSearch()"
+              (input)="onSearch()"
+            />
+          </nz-input-group>
+          <ng-template #clearSearchTpl>
+            <i nz-icon nzType="close-circle" 
+               *ngIf="searchValue" 
+               (click)="clearSearch()" 
+               style="cursor: pointer; color: #bfbfbf;"
+               title="Clear search">
+            </i>
+          </ng-template>
+        </div>
+        
+        <div class="action-buttons">
+          <button nz-button nzType="default" (click)="expandAll()">
+            <i nz-icon nzType="plus-square"></i>
+            Expand All
+          </button>
+          <button nz-button nzType="default" (click)="collapseAll()">
+            <i nz-icon nzType="minus-square"></i>
+            Collapse All
+          </button>
+        </div>
+      </div>
+    </nz-card>
+
+    <div class="hierarchy-layout">
+      <!-- Tree View -->
+      <nz-card class="tree-card" nzTitle="Asset Tree">
+        <div *ngIf="loading" class="loading-state">
+          <nz-spin nzSize="large" nzTip="Loading hierarchy..."></nz-spin>
+        </div>
+        
+        <nz-tree
+          *ngIf="!loading"
+          [nzData]="nodes"
+          [nzShowIcon]="true"
+          [nzShowLine]="true"
+          [nzExpandedIcon]="expandedIconTpl"
+          [nzTreeTemplate]="nzTreeTemplate"
+          (nzClick)="onNodeClick($event)"
+          (nzExpandChange)="onNodeExpand($event)"
+          class="asset-tree"
+        >
+          <ng-template #expandedIconTpl let-node let-origin="origin">
+            <i nz-icon [nzType]="node.isExpanded ? 'minus-square' : 'plus-square'" *ngIf="!origin.isLeaf"></i>
+            <i nz-icon [nzType]="origin.icon" *ngIf="origin.isLeaf"></i>
+          </ng-template>
+          
+          <ng-template #nzTreeTemplate let-node let-origin="origin">
+            <div class="tree-node">
+              <span class="node-title">{{ node.title }}</span>
+              <nz-tag 
+                [nzColor]="getCategoryColor(origin.category)" 
+                class="category-tag"
+                *ngIf="origin.category"
+              >
+                {{ origin.category }}
+              </nz-tag>
+              <span class="child-count" *ngIf="!origin.isLeaf && origin.children">
+                ({{ origin.children.length }})
+              </span>
+            </div>
+          </ng-template>
+        </nz-tree>
+
+        <div *ngIf="!loading && nodes.length === 0" class="empty-state">
+          <nz-empty 
+            nzNotFoundImage="simple"
+            [nzNotFoundContent]="searchValue ? 'No assets found matching your search' : 'No customer hierarchies available'"
+          >
+            <div *ngIf="!searchValue">
+              <p>Customer assets with hierarchies will appear here.</p>
+              <p>Assets without parent relationships are not displayed in the hierarchy view.</p>
+            </div>
+          </nz-empty>
+        </div>
+      </nz-card>
+
+      <!-- Node Details -->
+      <nz-card class="details-card" nzTitle="Node Details" *ngIf="selectedNode">
+        <div class="node-details">
+          <div class="detail-section">
+            <h3>{{ selectedNode.title }}</h3>
+            <nz-tag [nzColor]="getCategoryColor(selectedNode.origin?.category)">
+              {{ selectedNode.origin?.category || 'Unknown' }}
+            </nz-tag>
+          </div>
+
+          <div class="detail-section">
+            <div class="detail-row">
+              <span class="label">Node Key:</span>
+              <span class="value">{{ selectedNode.key }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="label">Is Leaf:</span>
+              <span class="value">{{ selectedNode.isLeaf ? 'Yes' : 'No' }}</span>
+            </div>
+            <div class="detail-row" *ngIf="!selectedNode.isLeaf">
+              <span class="label">Children Count:</span>
+              <span class="value">{{ getNodeCount(selectedNode.origin) }}</span>
+            </div>
+            <div class="detail-row">
+              <span class="label">Expanded:</span>
+              <span class="value">{{ selectedNode.isExpanded ? 'Yes' : 'No' }}</span>
+            </div>
+          </div>
+
+          <div class="detail-actions">
+            <button 
+              nz-button 
+              nzType="primary" 
+              (click)="viewAssetDetails(selectedNode.origin)"
+            >
+              View Full Details
+            </button>
+          </div>
+        </div>
+      </nz-card>
+
+      <!-- Instructions -->
+      <nz-card class="info-card" nzTitle="Instructions" *ngIf="!selectedNode">
+        <div class="instructions">
+          <p><strong>How to use the Customer-Based Asset Hierarchy:</strong></p>
+          <ul>
+            <li>The hierarchy shows customers as root nodes with their complete asset tree</li>
+            <li>Only assets with parent relationships are displayed</li>
+            <li>Click on any node to view its details</li>
+            <li>Use the expand/collapse buttons to manage the tree view</li>
+            <li>Search for customers, assets, or categories using the search box</li>
+            <li>Click "View Full Details" to navigate to the asset detail page</li>
+          </ul>
+          
+          <div class="legend">
+            <h4>Asset Categories:</h4>
+            <div class="category-legend">
+              <nz-tag nzColor="blue">Customer</nz-tag>
+              <nz-tag nzColor="green">Depot</nz-tag>
+              <nz-tag nzColor="orange">Location</nz-tag>
+              <nz-tag nzColor="purple">Chargepoint</nz-tag>
+              <nz-tag nzColor="red">EVSE</nz-tag>
+              <nz-tag nzColor="cyan">Connector</nz-tag>
+              <nz-tag nzColor="magenta">Fleet</nz-tag>
+              <nz-tag nzColor="lime">Vehicle</nz-tag>
+              <nz-tag nzColor="gold">IdTag</nz-tag>
+            </div>
+          </div>
+        </div>
+      </nz-card>
+    </div>
+  </div>
+</div>

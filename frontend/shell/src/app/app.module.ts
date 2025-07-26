@@ -38,6 +38,8 @@ import { AssetListComponent } from './components/asset-list/asset-list.component
 import { AssetDetailComponent } from './components/asset-detail/asset-detail.component';
 import { AssetHierarchyComponent } from './components/asset-hierarchy/asset-hierarchy.component';
 import { SimpleDemoComponent } from './components/simple-demo/simple-demo.component';
+import { CreateCustomerComponent } from './components/create-customer/create-customer.component';
+import { AppRoutingModule } from './app-routing.module';
 
 // Icon imports
 import {
@@ -64,8 +66,17 @@ import {
   ApartmentOutline,
   ReloadOutline,
   DownloadOutline,
-  ArrowLeftOutline
+  ArrowLeftOutline,
+  PlusOutline,
+  DownOutline,
+  SaveOutline,
+  CloseOutline,
+  ClearOutline,
+  FilterOutline,
+  PlusSquareOutline,
+  MinusSquareOutline
 } from '@ant-design/icons-angular/icons';
+import { CreateDepotComponent } from './components/create-depot/create-depot.component';
 
 const icons = [
   MenuFoldOutline,
@@ -91,7 +102,15 @@ const icons = [
   ApartmentOutline,
   ReloadOutline,
   DownloadOutline,
-  ArrowLeftOutline
+  ArrowLeftOutline,
+  PlusOutline,
+  DownOutline,
+  SaveOutline,
+  CloseOutline,
+  ClearOutline,
+  FilterOutline,
+  PlusSquareOutline,
+  MinusSquareOutline
 ];
 
 registerLocaleData(en);
@@ -103,20 +122,15 @@ registerLocaleData(en);
     AssetListComponent,
     AssetDetailComponent,
     AssetHierarchyComponent,
-    SimpleDemoComponent
+    SimpleDemoComponent,
+    CreateCustomerComponent,
+    CreateDepotComponent
   ],
   imports: [
     BrowserModule,
     BrowserAnimationsModule,
     HttpClientModule,
-    RouterModule.forRoot([
-      { path: '', redirectTo: '/assets', pathMatch: 'full' },
-      { path: 'assets', component: AssetListComponent },
-      { path: 'assets/:id', component: AssetDetailComponent },
-      { path: 'hierarchy', component: AssetHierarchyComponent },
-      { path: 'dashboard', component: MfeHostComponent },
-      { path: '**', redirectTo: '/assets' }
-    ]),
+    AppRoutingModule,
     
     FormsModule,
     
