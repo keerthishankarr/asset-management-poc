@@ -30,6 +30,7 @@ import { NzResizableModule } from 'ng-zorro-antd/resizable';
 import { NzDatePickerModule } from 'ng-zorro-antd/date-picker';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzGridModule } from 'ng-zorro-antd/grid';
+import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import { FormsModule } from '@angular/forms';
 
 import { AppComponent } from './app.component';
@@ -39,6 +40,10 @@ import { AssetDetailComponent } from './components/asset-detail/asset-detail.com
 import { AssetHierarchyComponent } from './components/asset-hierarchy/asset-hierarchy.component';
 import { SimpleDemoComponent } from './components/simple-demo/simple-demo.component';
 import { CreateCustomerComponent } from './components/create-customer/create-customer.component';
+import { CreateLocationComponent } from './components/create-location/create-location.component';
+import { CreateChargepointComponent } from './components/create-chargepoint/create-chargepoint.component';
+import { CreateEvseComponent } from './components/create-evse/create-evse.component';
+import { CreateFleetComponent } from './components/create-fleet/create-fleet.component';
 import { AppRoutingModule } from './app-routing.module';
 
 // Icon imports
@@ -124,7 +129,11 @@ registerLocaleData(en);
     AssetHierarchyComponent,
     SimpleDemoComponent,
     CreateCustomerComponent,
-    CreateDepotComponent
+    CreateDepotComponent,
+    CreateLocationComponent,
+    CreateChargepointComponent,
+    CreateEvseComponent,
+    CreateFleetComponent
   ],
   imports: [
     BrowserModule,
@@ -155,7 +164,8 @@ registerLocaleData(en);
     NzResizableModule,
     NzDatePickerModule,
     NzFormModule,
-    NzGridModule
+    NzGridModule,
+    NzInputNumberModule
   ],
   providers: [
     { provide: NZ_I18N, useValue: en_US }

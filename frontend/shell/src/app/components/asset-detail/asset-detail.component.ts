@@ -302,12 +302,19 @@ export class AssetDetailComponent implements OnInit {
 
   // Load all depots for Location edit
   loadDepots(): void {
-    this.assetService.getAssets(0, 1000)
+    // TODO: Replace with dedicated depot API for better scalability
+    // For now, use higher limit but add performance warning
+    this.assetService.getAssets(0, 2000)
       .subscribe({
         next: (response) => {
           const allAssets = response.content || [];
           this.allDepots = allAssets.filter(asset => asset.categoryName === 'Depot');
-          console.log('All depots loaded:', this.allDepots);
+          console.log('Depots loaded:', this.allDepots.length);
+          
+          // Log if we're approaching the limit (indicates need for better solution)
+          if (this.allDepots.length > 1500) {
+            console.warn('Large number of depots loaded. Consider implementing dedicated depot API.');
+          }
         },
         error: (error) => {
           console.error('Error loading depots:', error);
@@ -475,6 +482,110 @@ export class AssetDetailComponent implements OnInit {
     if (this.editingAsset) {
       this.editingAsset.parentAssetId = chargepointId;
     }
+  }
+
+  // Fleet-specific methods
+  onFleetCustomerChange(customerId: string): void {
+    console.log('onFleetCustomerChange called with:', customerId);
+    console.log('allDepots loaded?', this.allDepots.length, 'depots');
+    console.log('Looking for Ontario depot a521ca2e in allDepots:', this.allDepots.find(d => d.assetId === 'a521ca2e'));
+    
+    if (this.editingAsset && customerId) {
+      // Update customer selection and reset depot
+      this.editingAsset.data.selectedCustomerId = customerId;
+      this.editingAsset.data.primaryDepot = '';
+      this.editingAsset.parentAssetId = customerId;
+      
+      // Filter depots by selected customer
+      const filteredDepots = this.allDepots.filter(depot => 
+        depot.parentAssetId === customerId
+      );
+      
+      console.log('Filtering depots for customer:', {
+        customerId: customerId,
+        customerName: this.customers.find(c => c.assetId === customerId)?.name,
+        allDepots: this.allDepots.length,
+        filteredDepotsCount: filteredDepots.length,
+        allDepotsWithParents: this.allDepots.map(d => ({name: d.name, id: d.assetId, parentId: d.parentAssetId})),
+        filteredDepots: filteredDepots.map(d => ({name: d.name, id: d.assetId, parentId: d.parentAssetId}))
+      });
+      
+      // Update available depots - if no depots found, keep empty list
+      this.availableDepots = filteredDepots;
+      
+      if (this.availableDepots.length === 0) {
+        console.warn('No depots found for customer', customerId, 'depot dropdown will be empty');
+      }
+      
+      console.log('Final available depots:', this.availableDepots.map(d => ({name: d.name, id: d.assetId})));
+      
+      // Force change detection to ensure UI updates
+      setTimeout(() => {
+        console.log('Delayed check - available depots:', this.availableDepots.length);
+      }, 100);
+    } else {
+      console.warn('onFleetCustomerChange: No editingAsset or customerId');
+    }
+  }
+
+  onFleetCountryChange(country: string): void {
+    if (this.editingAsset) {
+      this.editingAsset.data.country = country;
+      // Clear state when country changes
+      this.editingAsset.data.state = '';
+    }
+  }
+
+  getCountryName(countryCode: string): string {
+    const country = this.countryOptions.find(c => c.value === countryCode);
+    return country ? country.label : countryCode;
+  }
+
+  getStateName(countryCode: string, stateCode: string): string {
+    if (!countryCode || !stateCode) return stateCode;
+    const states = this.stateOptions[countryCode] || [];
+    const state = states.find(s => s.value === stateCode);
+    return state ? state.label : stateCode;
+  }
+
+  getStateOptionsForCountry(countryCode: string): { label: string; value: string }[] {
+    return countryCode ? (this.stateOptions[countryCode] || []) : [];
+  }
+
+  formatPhoneNumber(phone: string): string {
+    if (!phone) return '';
+    // Basic phone formatting - can be enhanced
+    return phone;
+  }
+
+  getFleetPhoneNumbers(): string[] {
+    if (!this.editingAsset?.data?.phoneNos) {
+      if (this.editingAsset?.data) {
+        this.editingAsset.data.phoneNos = [];
+      }
+    }
+    return this.editingAsset?.data?.phoneNos || [];
+  }
+
+  addFleetPhone(): void {
+    if (this.editingAsset?.data) {
+      if (!this.editingAsset.data.phoneNos) {
+        this.editingAsset.data.phoneNos = [];
+      }
+      this.editingAsset.data.phoneNos.push('');
+    }
+  }
+
+  removeFleetPhone(index: number): void {
+    if (this.editingAsset?.data?.phoneNos) {
+      this.editingAsset.data.phoneNos.splice(index, 1);
+    }
+  }
+
+  isEmailInvalid(email: string): boolean {
+    if (!email || email.trim() === '') return false;
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return !emailRegex.test(email);
   }
 
   // Get parent asset name by ID
@@ -694,7 +805,7 @@ export class AssetDetailComponent implements OnInit {
 
   // Edit mode methods
   enableEditMode(): void {
-    if (this.asset && (this.asset.categoryName === 'Customer' || this.asset.categoryName === 'Depot' || this.asset.categoryName === 'Location' || this.asset.categoryName === 'Chargepoint' || this.asset.categoryName === 'EVSE')) {
+    if (this.asset && (this.asset.categoryName === 'Customer' || this.asset.categoryName === 'Depot' || this.asset.categoryName === 'Location' || this.asset.categoryName === 'Chargepoint' || this.asset.categoryName === 'EVSE' || this.asset.categoryName === 'Fleet')) {
       this.isEditMode = true;
       // Create a deep copy of the asset for editing
       this.editingAsset = JSON.parse(JSON.stringify(this.asset));
@@ -756,6 +867,15 @@ export class AssetDetailComponent implements OnInit {
         // Initialize connectors array if it doesn't exist
         if (!this.editingAsset!.data.connectors) {
           this.editingAsset!.data.connectors = [];
+        }
+      }
+      
+      // For Fleet assets, initialize customer-depot hierarchy
+      if (this.asset.categoryName === 'Fleet') {
+        this.initializeFleetHierarchy();
+        // Initialize phone numbers array if it doesn't exist
+        if (!this.editingAsset!.data.phoneNos) {
+          this.editingAsset!.data.phoneNos = [];
         }
       }
     }
@@ -863,6 +983,36 @@ export class AssetDetailComponent implements OnInit {
     }
   }
 
+  // Initialize customer-depot hierarchy for Fleet edit
+  initializeFleetHierarchy(): void {
+    if (this.editingAsset?.parentAssetId) {
+      // Fleet is a child of Customer, so parentAssetId is the customer ID
+      this.editingAsset.data.selectedCustomerId = this.editingAsset.parentAssetId;
+      
+      // Filter depots based on the selected customer
+      this.availableDepots = this.allDepots.filter(depot => 
+        depot.parentAssetId === this.editingAsset!.parentAssetId
+      );
+      
+      // If no depots found for this customer, keep empty list
+      if (this.availableDepots.length === 0) {
+        console.warn('No depots found for Fleet customer', this.editingAsset.parentAssetId, 'depot dropdown will be empty');
+      }
+      
+      console.log('Fleet hierarchy initialized:', {
+        customer: this.editingAsset.parentAssetId,
+        customerName: this.customers.find(c => c.assetId === this.editingAsset!.parentAssetId)?.name,
+        allDepots: this.allDepots.length,
+        availableDepots: this.availableDepots.length,
+        currentPrimaryDepot: this.editingAsset.data.primaryDepot
+      });
+    } else {
+      // If no parent is set, make sure we still have access to all depots for selection
+      console.log('No parentAssetId found for Fleet, enabling all depots');
+      this.availableDepots = [...this.allDepots];
+    }
+  }
+
   cancelEdit(): void {
     this.isEditMode = false;
     this.editingAsset = null;
@@ -870,6 +1020,36 @@ export class AssetDetailComponent implements OnInit {
 
   saveAsset(): void {
     if (!this.editingAsset || !this.asset) return;
+    
+    // Validate Fleet-specific fields before saving
+    if (this.asset.categoryName === 'Fleet') {
+      const errors: string[] = [];
+      
+      // Validate email fields
+      if (this.editingAsset.data.email && this.isEmailInvalid(this.editingAsset.data.email)) {
+        errors.push('Main email address is invalid');
+      }
+      if (this.editingAsset.data.primaryContactEmail && this.isEmailInvalid(this.editingAsset.data.primaryContactEmail)) {
+        errors.push('Primary contact email is invalid');
+      }
+      if (this.editingAsset.data.secondaryContactEmail && this.isEmailInvalid(this.editingAsset.data.secondaryContactEmail)) {
+        errors.push('Secondary contact email is invalid');
+      }
+      
+      // Validate required fields
+      if (!this.editingAsset.name || this.editingAsset.name.trim() === '') {
+        errors.push('Fleet name is required');
+      }
+      
+      if (!this.editingAsset.data.selectedCustomerId) {
+        errors.push('Customer selection is required');
+      }
+      
+      if (errors.length > 0) {
+        alert('Please fix the following errors before saving:\n' + errors.join('\n'));
+        return;
+      }
+    }
     
     this.saving = true;
     
@@ -930,7 +1110,7 @@ export class AssetDetailComponent implements OnInit {
   }
   
   isEditableAsset(): boolean {
-    return this.asset?.categoryName === 'Customer' || this.asset?.categoryName === 'Depot' || this.asset?.categoryName === 'Location' || this.asset?.categoryName === 'Chargepoint' || this.asset?.categoryName === 'EVSE';
+    return this.asset?.categoryName === 'Customer' || this.asset?.categoryName === 'Depot' || this.asset?.categoryName === 'Location' || this.asset?.categoryName === 'Chargepoint' || this.asset?.categoryName === 'EVSE' || this.asset?.categoryName === 'Fleet';
   }
   
   isLocationAsset(): boolean {

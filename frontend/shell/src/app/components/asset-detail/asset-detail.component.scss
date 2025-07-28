@@ -441,3 +441,68 @@
     }
   }
 }
+
+// Fleet-specific styles
+.phone-item {
+  margin-bottom: 4px;
+}
+
+.phone-edit-container {
+  .phone-edit-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 8px;
+    
+    input {
+      flex: 1;
+    }
+    
+    button {
+      flex-shrink: 0;
+      padding: 4px 8px;
+    }
+  }
+}
+
+.error {
+  border-color: #ff4d4f !important;
+  box-shadow: 0 0 0 2px rgba(255, 77, 79, 0.2) !important;
+  
+  &:focus {
+    border-color: #ff4d4f !important;
+    box-shadow: 0 0 0 2px rgba(255, 77, 79, 0.2) !important;
+  }
+}
+
+.error-message {
+  color: #ff4d4f;
+  font-size: 12px;
+  margin-top: 4px;
+  display: block;
+}
+
+// Contact details styling
+.info-card h4 {
+  margin: 16px 0 12px 0;
+  color: #262626;
+  font-size: 14px;
+  font-weight: 600;
+  border-bottom: 1px solid #f0f0f0;
+  padding-bottom: 8px;
+  
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+// Phone number formatting
+.phone-item {
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  background: #f8f9fa;
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 1px solid #e9ecef;
+  margin-bottom: 4px;
+  display: inline-block;
+}

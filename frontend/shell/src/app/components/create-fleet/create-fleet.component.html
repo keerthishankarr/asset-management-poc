@@ -1,0 +1,338 @@
+<div class="create-fleet-container">
+  <!-- Header -->
+  <div class="page-header">
+    <h1>Create New Fleet</h1>
+    <div class="header-actions">
+      <button nz-button nzType="default" (click)="onCancel()">
+        <i nz-icon nzType="close"></i>
+        Cancel
+      </button>
+      <button 
+        nz-button 
+        nzType="primary" 
+        [nzLoading]="saving"
+        [disabled]="!isFormValid()"
+        (click)="onSave()"
+      >
+        <i nz-icon nzType="save"></i>
+        Create Fleet
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Form -->
+  <div class="form-content">
+    <nz-card class="form-card">
+      <div class="form-section">
+        <h3>Basic Information</h3>
+        
+        <!-- Fleet Name -->
+        <nz-form-item>
+          <nz-form-label [nzSpan]="6" nzRequired>Fleet Name</nz-form-label>
+          <nz-form-control [nzSpan]="18">
+            <input 
+              nz-input 
+              placeholder="Enter fleet name" 
+              [(ngModel)]="fleetName"
+              [maxlength]="100"
+            />
+          </nz-form-control>
+        </nz-form-item>
+
+        <!-- Test Asset -->
+        <nz-form-item>
+          <nz-form-label [nzSpan]="6">Test Asset</nz-form-label>
+          <nz-form-control [nzSpan]="18">
+            <nz-select 
+              [(ngModel)]="isTestAsset" 
+              nzPlaceHolder="Select test asset status"
+              style="width: 100%"
+            >
+              <nz-option 
+                *ngFor="let option of testAssetOptions" 
+                [nzValue]="option.value" 
+                [nzLabel]="option.label"
+              ></nz-option>
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+      </div>
+
+      <!-- Parent Hierarchy Selection -->
+      <div class="form-section">
+        <h3>Customer Selection <span class="required-indicator">*</span></h3>
+        
+        <!-- Customer Selection -->
+        <nz-form-item>
+          <nz-form-label [nzSpan]="6" nzRequired>Customer</nz-form-label>
+          <nz-form-control [nzSpan]="18">
+            <nz-select 
+              [(ngModel)]="selectedCustomerId"
+              (ngModelChange)="onCustomerChange($event)"
+              nzPlaceHolder="Select customer"
+              [nzLoading]="loadingCustomers"
+              nzAllowClear
+              nzShowSearch
+              style="width: 100%"
+            >
+              <nz-option 
+                *ngFor="let customer of customers" 
+                [nzValue]="customer.assetId" 
+                [nzLabel]="customer.name"
+              ></nz-option>
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+
+        <!-- Primary Depot Selection -->
+        <nz-form-item>
+          <nz-form-label [nzSpan]="6">Primary Depot</nz-form-label>
+          <nz-form-control [nzSpan]="18">
+            <nz-select 
+              [(ngModel)]="primaryDepot"
+              nzPlaceHolder="Select primary depot"
+              [nzDisabled]="!selectedCustomerId"
+              nzAllowClear
+              nzShowSearch
+              style="width: 100%"
+            >
+              <nz-option 
+                *ngFor="let depot of availableDepots" 
+                [nzValue]="depot.name" 
+                [nzLabel]="depot.name"
+              ></nz-option>
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+
+        <!-- Hierarchy Path Display -->
+        <div class="hierarchy-path" *ngIf="selectedCustomerId">
+          <h4>Selected Customer:</h4>
+          <div class="path-display">
+            <nz-tag nzColor="blue">{{ getCustomerName(selectedCustomerId) }}</nz-tag>
+            <span *ngIf="primaryDepot" class="depot-info">
+              <i nz-icon nzType="arrow-right"></i>
+              <nz-tag nzColor="green">{{ primaryDepot }}</nz-tag>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Address Information -->
+      <div class="form-section">
+        <h3>Address Information</h3>
+        
+        <div class="form-row">
+          <!-- Country -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Country</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <nz-select 
+                [(ngModel)]="country" 
+                (ngModelChange)="onCountryChange($event)"
+                nzPlaceHolder="Select country"
+                style="width: 100%"
+              >
+                <nz-option 
+                  *ngFor="let option of countryOptions" 
+                  [nzValue]="option.value" 
+                  [nzLabel]="option.label"
+                ></nz-option>
+              </nz-select>
+            </nz-form-control>
+          </nz-form-item>
+
+          <!-- State -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">State</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <nz-select 
+                [(ngModel)]="state" 
+                nzPlaceHolder="Select state"
+                [nzDisabled]="!country"
+                style="width: 100%"
+              >
+                <nz-option 
+                  *ngFor="let option of getStateOptionsForCountry(country)" 
+                  [nzValue]="option.value" 
+                  [nzLabel]="option.label"
+                ></nz-option>
+              </nz-select>
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+
+        <div class="form-row">
+          <!-- City -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">City</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <input 
+                nz-input 
+                placeholder="Enter city" 
+                [(ngModel)]="city"
+              />
+            </nz-form-control>
+          </nz-form-item>
+
+          <!-- Zipcode -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Zipcode</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <input 
+                nz-input 
+                placeholder="Enter zipcode" 
+                [(ngModel)]="zipcode"
+              />
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+
+        <!-- Phone Numbers -->
+        <nz-form-item>
+          <nz-form-label [nzSpan]="6">Phone Numbers</nz-form-label>
+          <nz-form-control [nzSpan]="18">
+            <div class="phone-numbers-container">
+              <div *ngFor="let phone of phoneNos; let i = index" class="phone-input-row">
+                <input 
+                  nz-input 
+                  [(ngModel)]="phoneNos[i]" 
+                  placeholder="Enter phone number with country code"
+                  style="width: calc(100% - 40px);"
+                />
+                <button 
+                  nz-button 
+                  nzType="link" 
+                  nzDanger 
+                  (click)="removePhoneNumber(i)" 
+                  [disabled]="phoneNos.length === 1"
+                  [title]="'Remove phone number'"
+                >
+                  <i nz-icon nzType="close"></i>
+                </button>
+              </div>
+              <button 
+                nz-button 
+                nzType="dashed" 
+                (click)="addPhoneNumber()" 
+                style="width: 100%; margin-top: 8px;"
+              >
+                <i nz-icon nzType="plus"></i> Add Phone Number
+              </button>
+            </div>
+          </nz-form-control>
+        </nz-form-item>
+
+        <!-- Email -->
+        <nz-form-item>
+          <nz-form-label [nzSpan]="6">Email</nz-form-label>
+          <nz-form-control [nzSpan]="18">
+            <input 
+              nz-input 
+              type="email"
+              placeholder="Enter email address" 
+              [(ngModel)]="email"
+              [class.error]="isEmailInvalid(email)"
+            />
+            <div *ngIf="isEmailInvalid(email)" class="error-message">
+              Please enter a valid email address
+            </div>
+          </nz-form-control>
+        </nz-form-item>
+      </div>
+
+      <!-- Contact Details -->
+      <div class="form-section">
+        <h3>Contact Details</h3>
+        
+        <h4>Primary Contact</h4>
+        <div class="form-row">
+          <!-- Primary Contact Name -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Name</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <input 
+                nz-input 
+                placeholder="Enter primary contact name" 
+                [(ngModel)]="primaryContactName"
+              />
+            </nz-form-control>
+          </nz-form-item>
+
+          <!-- Primary Contact Email -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Email</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <input 
+                nz-input 
+                type="email"
+                placeholder="Enter primary contact email" 
+                [(ngModel)]="primaryContactEmail"
+                [class.error]="isEmailInvalid(primaryContactEmail)"
+              />
+              <div *ngIf="isEmailInvalid(primaryContactEmail)" class="error-message">
+                Please enter a valid email address
+              </div>
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+
+        <!-- Primary Contact Phone -->
+        <nz-form-item>
+          <nz-form-label [nzSpan]="6">Phone</nz-form-label>
+          <nz-form-control [nzSpan]="18">
+            <input 
+              nz-input 
+              placeholder="Enter primary contact phone with country code" 
+              [(ngModel)]="primaryContactPhone"
+            />
+          </nz-form-control>
+        </nz-form-item>
+        
+        <h4 style="margin-top: 24px;">Secondary Contact</h4>
+        <div class="form-row">
+          <!-- Secondary Contact Name -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Name</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <input 
+                nz-input 
+                placeholder="Enter secondary contact name" 
+                [(ngModel)]="secondaryContactName"
+              />
+            </nz-form-control>
+          </nz-form-item>
+
+          <!-- Secondary Contact Email -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Email</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <input 
+                nz-input 
+                type="email"
+                placeholder="Enter secondary contact email" 
+                [(ngModel)]="secondaryContactEmail"
+                [class.error]="isEmailInvalid(secondaryContactEmail)"
+              />
+              <div *ngIf="isEmailInvalid(secondaryContactEmail)" class="error-message">
+                Please enter a valid email address
+              </div>
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+
+        <!-- Secondary Contact Phone -->
+        <nz-form-item>
+          <nz-form-label [nzSpan]="6">Phone</nz-form-label>
+          <nz-form-control [nzSpan]="18">
+            <input 
+              nz-input 
+              placeholder="Enter secondary contact phone with country code" 
+              [(ngModel)]="secondaryContactPhone"
+            />
+          </nz-form-control>
+        </nz-form-item>
+      </div>
+    </nz-card>
+  </div>
+</div>

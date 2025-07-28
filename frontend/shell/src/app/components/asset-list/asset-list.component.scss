@@ -41,6 +41,27 @@
       flex-shrink: 0;
     }
     
+    .hierarchy-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      
+      span {
+        font-size: 16px;
+        font-weight: 500;
+        color: #262626;
+      }
+      
+      .asset-count-tag {
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 12px;
+        margin: 0;
+        font-weight: 500;
+      }
+    }
+    
     .ant-card-body {
       padding: 16px;
       flex: 1;
@@ -615,6 +636,52 @@
         padding: 2px 6px;
         height: 22px;
       }
+    }
+  }
+}
+
+// Add Asset Dropdown Styling
+.add-asset-controls {
+  .add-asset-dropdown {
+    .ant-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      
+      &:first-child {
+        min-width: 120px;
+      }
+      
+      &:last-child {
+        min-width: 40px;
+        justify-content: center;
+        padding: 0 8px;
+      }
+    }
+  }
+}
+
+// Dropdown menu styling
+::ng-deep .ant-dropdown-menu {
+  min-width: 160px;
+  
+  .ant-dropdown-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    
+    &:hover {
+      background-color: #f5f5f5;
+    }
+    
+    i {
+      font-size: 14px;
+      color: #666;
+    }
+    
+    span {
+      font-size: 14px;
     }
   }
 }

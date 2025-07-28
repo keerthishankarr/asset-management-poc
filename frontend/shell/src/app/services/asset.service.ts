@@ -420,6 +420,351 @@ export class AssetService {
       );
   }
 
+  getDepotsByCustomer(customerId: string): Observable<Asset[]> {
+    console.log(`Making API call to get depots for customer: ${customerId}`);
+    
+    // First, let's get ALL assets to understand the full picture
+    const allAssetsParams = new HttpParams()
+      .set('size', '2000'); // Get more assets to see the complete dataset
+    
+    return this.http.get<AssetResponse>(`${this.apiUrl}/assets`, { params: allAssetsParams })
+      .pipe(
+        map(response => {
+          const allAssets = response.content || [];
+          console.log(`Retrieved ${allAssets.length} total assets from API`);
+          
+          // Filter for depots specifically
+          const allDepots = allAssets.filter(asset => asset.categoryName === 'Depot');
+          console.log(`Found ${allDepots.length} depot assets total`);
+          
+          // Debug: Find the customer name to understand what we're looking for
+          const customer = allAssets.find(asset => asset.assetId === customerId);
+          if (customer) {
+            console.log(`Looking for depots under customer: ${customer.name} (${customerId})`);
+          } else {
+            console.log(`Customer not found in assets list for ID: ${customerId}`);
+          }
+          
+          // Debug: log first few depots to see the data structure
+          if (allDepots.length > 0) {
+            console.log('Sample depot data:', allDepots.slice(0, 5).map(d => ({
+              assetId: d.assetId,
+              name: d.name,
+              categoryName: d.categoryName,
+              parentAssetId: d.parentAssetId,
+              isDeleted: d.isDeleted
+            })));
+          }
+          
+          // Look for any depots that might be related to this customer (even indirectly)
+          const relatedDepots = allDepots.filter(depot => {
+            return depot.name.toLowerCase().includes('ontario') || 
+                   depot.name.toLowerCase().includes('purolator') ||
+                   depot.parentAssetId === customerId;
+          });
+          
+          if (relatedDepots.length > 0) {
+            console.log('Related depots found (Ontario/Purolator/Direct):', relatedDepots.map(d => ({
+              assetId: d.assetId,
+              name: d.name,
+              parentAssetId: d.parentAssetId,
+              isDeleted: d.isDeleted
+            })));
+          }
+          
+          // Filter to only include depots that belong to the specified customer
+          const customerDepots = allDepots.filter(depot => {
+            const isDepot = depot.categoryName === 'Depot';
+            const hasCorrectParent = depot.parentAssetId === customerId;
+            const notDeleted = !depot.isDeleted;
+            
+            // Debug logging for problematic cases
+            if (depot.categoryName === 'Depot' && (depot.parentAssetId === customerId || depot.name.toLowerCase().includes('ontario') || depot.name.toLowerCase().includes('purolator'))) {
+              console.log(`Depot filter debug for ${depot.name}:`, {
+                assetId: depot.assetId,
+                name: depot.name,
+                parentAssetId: depot.parentAssetId,
+                expectedCustomerId: customerId,
+                isDepot,
+                hasCorrectParent,
+                notDeleted,
+                willBeIncluded: isDepot && hasCorrectParent && notDeleted
+              });
+            }
+            
+            return isDepot && hasCorrectParent && notDeleted;
+          });
+          
+          console.log(`Filtered ${allDepots.length} depots to ${customerDepots.length} depots for customer ${customerId}`);
+          console.log('Customer depots found:', customerDepots.map(d => ({ id: d.assetId, name: d.name })));
+          
+          // If we found fewer than expected, let's see what might be missing
+          if (customerDepots.length < 15 && customer?.name.includes('Customer 3')) {
+            console.log('Expected more depots for Customer 3, investigating...');
+            const allDepotsForDebugging = allDepots.map(d => ({
+              name: d.name,
+              parentAssetId: d.parentAssetId,
+              isDeleted: d.isDeleted,
+              matchesCustomer: d.parentAssetId === customerId
+            }));
+            console.log('All depot parent relationships:', allDepotsForDebugging);
+          }
+          
+          return customerDepots;
+        }),
+        catchError((error) => {
+          console.error('Failed to load depots for customer, using sample data:', error);
+          // Return sample depots when API is not accessible
+          return of(this.getSampleDepots(customerId));
+        })
+      );
+  }
+
+  getLocationsByDepot(depotId: string): Observable<Asset[]> {
+    console.log(`Making API call to get locations for depot: ${depotId}`);
+    
+    // First, let's get ALL assets to understand the full picture
+    const allAssetsParams = new HttpParams()
+      .set('size', '2000'); // Get more assets to see the complete dataset
+    
+    return this.http.get<AssetResponse>(`${this.apiUrl}/assets`, { params: allAssetsParams })
+      .pipe(
+        map(response => {
+          const allAssets = response.content || [];
+          console.log(`Retrieved ${allAssets.length} total assets from API`);
+          
+          // Filter for locations specifically
+          const allLocations = allAssets.filter(asset => asset.categoryName === 'Location');
+          console.log(`Found ${allLocations.length} location assets total`);
+          
+          // Debug: Find the depot name to understand what we're looking for
+          const depot = allAssets.find(asset => asset.assetId === depotId);
+          if (depot) {
+            console.log(`Looking for locations under depot: ${depot.name} (${depotId})`);
+          } else {
+            console.log(`Depot not found in assets list for ID: ${depotId}`);
+          }
+          
+          // Filter to only include locations that belong to the specified depot
+          const depotLocations = allLocations.filter(location => {
+            const isLocation = location.categoryName === 'Location';
+            const hasCorrectParent = location.parentAssetId === depotId;
+            const notDeleted = !location.isDeleted;
+            
+            // Debug logging for problematic cases
+            if (location.categoryName === 'Location' && location.parentAssetId === depotId) {
+              console.log(`Location filter debug for ${location.name}:`, {
+                assetId: location.assetId,
+                name: location.name,
+                parentAssetId: location.parentAssetId,
+                expectedDepotId: depotId,
+                isLocation,
+                hasCorrectParent,
+                notDeleted,
+                willBeIncluded: isLocation && hasCorrectParent && notDeleted
+              });
+            }
+            
+            return isLocation && hasCorrectParent && notDeleted;
+          });
+          
+          console.log(`Filtered ${allLocations.length} locations to ${depotLocations.length} locations for depot ${depotId}`);
+          console.log('Depot locations found:', depotLocations.map(l => ({ id: l.assetId, name: l.name })));
+          
+          return depotLocations;
+        }),
+        catchError((error) => {
+          console.error('Failed to load locations for depot, using sample data:', error);
+          // Return sample locations when API is not accessible
+          return of(this.getSampleLocations(depotId));
+        })
+      );
+  }
+
+  private getSampleLocations(depotId: string): Asset[] {
+    return [
+      {
+        assetId: 'location-1',
+        name: 'Sample Location 1',
+        categoryName: 'Location',
+        parentAssetId: depotId,
+        parentAssetName: 'Sample Depot',
+        data: {},
+        assetLinks: {},
+        createdOn: '2025-03-11T17:00:30.000Z',
+        lastModifiedOn: '2025-03-31T19:34:04.000Z',
+        docCreatedDate: '2025-03-27T13:52:33.946Z',
+        docUpdatedDate: '2025-03-31T20:00:05.136Z',
+        operationType: 'AssetCreate',
+        etag: 'sample-etag-location-1',
+        isTestAsset: false,
+        isDeleted: false,
+        createdBy: { id: 'user-1', name: 'User 1' }
+      },
+      {
+        assetId: 'location-2',
+        name: 'Sample Location 2',
+        categoryName: 'Location',
+        parentAssetId: depotId,
+        parentAssetName: 'Sample Depot',
+        data: {},
+        assetLinks: {},
+        createdOn: '2025-03-11T17:00:30.000Z',
+        lastModifiedOn: '2025-03-31T19:34:04.000Z',
+        docCreatedDate: '2025-03-27T13:52:33.946Z',
+        docUpdatedDate: '2025-03-31T20:00:05.136Z',
+        operationType: 'AssetCreate',
+        etag: 'sample-etag-location-2',
+        isTestAsset: false,
+        isDeleted: false,
+        createdBy: { id: 'user-1', name: 'User 1' }
+      }
+    ];
+  }
+
+  getChargepointsByLocation(locationId: string): Observable<Asset[]> {
+    console.log(`Making API call to get chargepoints for location: ${locationId}`);
+    
+    // First, let's get ALL assets to understand the full picture
+    const allAssetsParams = new HttpParams()
+      .set('size', '2000'); // Get more assets to see the complete dataset
+    
+    return this.http.get<AssetResponse>(`${this.apiUrl}/assets`, { params: allAssetsParams })
+      .pipe(
+        map(response => {
+          const allAssets = response.content || [];
+          console.log(`Retrieved ${allAssets.length} total assets from API`);
+          
+          // Filter for chargepoints specifically
+          const allChargepoints = allAssets.filter(asset => asset.categoryName === 'Chargepoint');
+          console.log(`Found ${allChargepoints.length} chargepoint assets total`);
+          
+          // Debug: Find the location name to understand what we're looking for
+          const location = allAssets.find(asset => asset.assetId === locationId);
+          if (location) {
+            console.log(`Looking for chargepoints under location: ${location.name} (${locationId})`);
+          } else {
+            console.log(`Location not found in assets list for ID: ${locationId}`);
+          }
+          
+          // Filter to only include chargepoints that belong to the specified location
+          const locationChargepoints = allChargepoints.filter(chargepoint => {
+            const isChargepoint = chargepoint.categoryName === 'Chargepoint';
+            const hasCorrectParent = chargepoint.parentAssetId === locationId;
+            const notDeleted = !chargepoint.isDeleted;
+            
+            // Debug logging for problematic cases
+            if (chargepoint.categoryName === 'Chargepoint' && chargepoint.parentAssetId === locationId) {
+              console.log(`Chargepoint filter debug for ${chargepoint.name}:`, {
+                assetId: chargepoint.assetId,
+                name: chargepoint.name,
+                parentAssetId: chargepoint.parentAssetId,
+                expectedLocationId: locationId,
+                isChargepoint,
+                hasCorrectParent,
+                notDeleted,
+                willBeIncluded: isChargepoint && hasCorrectParent && notDeleted
+              });
+            }
+            
+            return isChargepoint && hasCorrectParent && notDeleted;
+          });
+          
+          console.log(`Filtered ${allChargepoints.length} chargepoints to ${locationChargepoints.length} chargepoints for location ${locationId}`);
+          console.log('Location chargepoints found:', locationChargepoints.map(c => ({ id: c.assetId, name: c.name })));
+          
+          return locationChargepoints;
+        }),
+        catchError((error) => {
+          console.error('Failed to load chargepoints for location, using sample data:', error);
+          // Return sample chargepoints when API is not accessible
+          return of(this.getSampleChargepoints(locationId));
+        })
+      );
+  }
+
+  private getSampleChargepoints(locationId: string): Asset[] {
+    return [
+      {
+        assetId: 'chargepoint-1',
+        name: 'Sample Chargepoint 1',
+        categoryName: 'Chargepoint',
+        parentAssetId: locationId,
+        parentAssetName: 'Sample Location',
+        data: {},
+        assetLinks: {},
+        createdOn: '2025-03-11T17:00:30.000Z',
+        lastModifiedOn: '2025-03-31T19:34:04.000Z',
+        docCreatedDate: '2025-03-27T13:52:33.946Z',
+        docUpdatedDate: '2025-03-31T20:00:05.136Z',
+        operationType: 'AssetCreate',
+        etag: 'sample-etag-chargepoint-1',
+        isTestAsset: false,
+        isDeleted: false,
+        createdBy: { id: 'user-1', name: 'User 1' }
+      },
+      {
+        assetId: 'chargepoint-2',
+        name: 'Sample Chargepoint 2',
+        categoryName: 'Chargepoint',
+        parentAssetId: locationId,
+        parentAssetName: 'Sample Location',
+        data: {},
+        assetLinks: {},
+        createdOn: '2025-03-11T17:00:30.000Z',
+        lastModifiedOn: '2025-03-31T19:34:04.000Z',
+        docCreatedDate: '2025-03-27T13:52:33.946Z',
+        docUpdatedDate: '2025-03-31T20:00:05.136Z',
+        operationType: 'AssetCreate',
+        etag: 'sample-etag-chargepoint-2',
+        isTestAsset: false,
+        isDeleted: false,
+        createdBy: { id: 'user-1', name: 'User 1' }
+      }
+    ];
+  }
+
+  private getSampleDepots(customerId: string): Asset[] {
+    return [
+      {
+        assetId: 'depot-1',
+        name: 'Sample Depot 1',
+        categoryName: 'Depot',
+        parentAssetId: customerId,
+        parentAssetName: 'Sample Customer',
+        data: {},
+        assetLinks: {},
+        createdOn: '2025-03-11T17:00:30.000Z',
+        lastModifiedOn: '2025-03-31T19:34:04.000Z',
+        docCreatedDate: '2025-03-27T13:52:33.946Z',
+        docUpdatedDate: '2025-03-31T20:00:05.136Z',
+        operationType: 'AssetCreate',
+        etag: 'sample-etag-depot-1',
+        isTestAsset: false,
+        isDeleted: false,
+        createdBy: { id: 'user-1', name: 'User 1' }
+      },
+      {
+        assetId: 'depot-2',
+        name: 'Sample Depot 2',
+        categoryName: 'Depot',
+        parentAssetId: customerId,
+        parentAssetName: 'Sample Customer',
+        data: {},
+        assetLinks: {},
+        createdOn: '2025-03-11T17:00:30.000Z',
+        lastModifiedOn: '2025-03-31T19:34:04.000Z',
+        docCreatedDate: '2025-03-27T13:52:33.946Z',
+        docUpdatedDate: '2025-03-31T20:00:05.136Z',
+        operationType: 'AssetCreate',
+        etag: 'sample-etag-depot-2',
+        isTestAsset: false,
+        isDeleted: false,
+        createdBy: { id: 'user-1', name: 'User 1' }
+      }
+    ];
+  }
+
   private getSampleCustomers(): Asset[] {
     return [
       {

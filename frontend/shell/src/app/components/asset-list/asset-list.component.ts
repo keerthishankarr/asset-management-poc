@@ -38,6 +38,7 @@ export class AssetListComponent implements OnInit {
   loadingHierarchy = false;
   selectedHierarchyNode: any = null;
   allHierarchyAssets: Asset[] = [];
+  isTreeExpanded = false; // Track current expansion state
 
   constructor(
     private assetService: AssetService,
@@ -325,6 +326,22 @@ export class AssetListComponent implements OnInit {
     this.router.navigate(['/assets/create/depot']);
   }
 
+  addLocationAsset(): void {
+    this.router.navigate(['/assets/create/location']);
+  }
+
+  addChargepointAsset(): void {
+    this.router.navigate(['/assets/create/chargepoint']);
+  }
+
+  addEvseAsset(): void {
+    this.router.navigate(['/assets/create/evse']);
+  }
+
+  addFleetAsset(): void {
+    this.router.navigate(['/assets/create/fleet']);
+  }
+
   getCustomerNameById(customerId: string): string {
     const customer = this.customers.find(c => c.assetId === customerId);
     return customer ? customer.name : customerId;
@@ -394,9 +411,9 @@ export class AssetListComponent implements OnInit {
   }
 
   private buildHierarchyTree(allAssets: Asset[]): void {
-    // Filter for Customer, Depot, Location only
+    // Filter for Customer, Depot, Location, and Fleet
     const hierarchyAssets = allAssets.filter(asset => 
-      ['Customer', 'Depot', 'Location'].includes(asset.categoryName) && !asset.isDeleted
+      ['Customer', 'Depot', 'Location', 'Fleet'].includes(asset.categoryName) && !asset.isDeleted
     );
     
     // Get root customers (no parent)
@@ -412,18 +429,21 @@ export class AssetListComponent implements OnInit {
   }
 
   private createHierarchyNode(asset: Asset, allAssets: Asset[]): NzTreeNodeOptions {
-    // Find direct children based on category hierarchy: Customer -> Depot -> Location
+    // Find direct children based on category hierarchy: Customer -> (Depot, Fleet) -> Location
     let allowedChildCategories: string[] = [];
     
     switch (asset.categoryName) {
       case 'Customer':
-        allowedChildCategories = ['Depot'];
+        allowedChildCategories = ['Depot', 'Fleet'];
         break;
       case 'Depot':
         allowedChildCategories = ['Location'];
         break;
       case 'Location':
         allowedChildCategories = []; // Locations are leaf nodes in this hierarchy
+        break;
+      case 'Fleet':
+        allowedChildCategories = []; // Fleets are leaf nodes in this hierarchy
         break;
     }
     
@@ -449,7 +469,8 @@ export class AssetListComponent implements OnInit {
     const iconMap: { [key: string]: string } = {
       'Customer': 'user',
       'Depot': 'home',
-      'Location': 'environment'
+      'Location': 'environment',
+      'Fleet': 'car'
     };
     return iconMap[category] || 'folder';
   }
@@ -458,7 +479,8 @@ export class AssetListComponent implements OnInit {
     const colors: { [key: string]: string } = {
       'Customer': 'blue',
       'Depot': 'green',
-      'Location': 'orange'
+      'Location': 'orange',
+      'Fleet': 'magenta'
     };
     return colors[category] || 'default';
   }
@@ -477,7 +499,51 @@ export class AssetListComponent implements OnInit {
     const node = event.node;
     if (node) {
       console.log(`Hierarchy node ${node.isExpanded ? 'expanded' : 'collapsed'}:`, node.title);
+      // Update the global expansion state based on current tree state
+      this.updateTreeExpansionState();
     }
+  }
+
+  private updateTreeExpansionState(): void {
+    // Check if all expandable nodes are expanded
+    const allExpanded = this.areAllNodesExpanded(this.hierarchyNodes);
+    // Check if all expandable nodes are collapsed
+    const allCollapsed = this.areAllNodesCollapsed(this.hierarchyNodes);
+    
+    if (allExpanded) {
+      this.isTreeExpanded = true;
+    } else if (allCollapsed) {
+      this.isTreeExpanded = false;
+    }
+    // If mixed state, keep current button state
+  }
+
+  private areAllNodesExpanded(nodes: NzTreeNodeOptions[]): boolean {
+    for (const node of nodes) {
+      if (!node.isLeaf) {
+        if (!node.expanded) {
+          return false;
+        }
+        if (node.children && !this.areAllNodesExpanded(node.children)) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  private areAllNodesCollapsed(nodes: NzTreeNodeOptions[]): boolean {
+    for (const node of nodes) {
+      if (!node.isLeaf) {
+        if (node.expanded) {
+          return false;
+        }
+        if (node.children && !this.areAllNodesCollapsed(node.children)) {
+          return false;
+        }
+      }
+    }
+    return true;
   }
 
   private getHierarchyFilterIds(): string[] {
@@ -491,7 +557,7 @@ export class AssetListComponent implements OnInit {
     // Always include the selected node itself
     const ids = [assetId];
     
-    // If it's a Customer or Depot, we need to get all descendants
+    // If it's a Customer, Depot, or Fleet, we need to get all descendants
     // For Location, we just want that location's children
     if (nodeData.category === 'Customer') {
       // For customers, we want to show all assets under this customer
@@ -499,6 +565,9 @@ export class AssetListComponent implements OnInit {
     } else if (nodeData.category === 'Depot') {
       // For depots, show all assets under this depot
       ids.push(...this.getDepotDescendantIds(assetId));
+    } else if (nodeData.category === 'Fleet') {
+      // For fleets, show all assets under this fleet
+      ids.push(...this.getFleetDescendantIds(assetId));
     }
     // For Location, just the location ID (already added above)
     
@@ -517,6 +586,13 @@ export class AssetListComponent implements OnInit {
       this.isAssetDescendantOf(asset, depotId)
     );
     return depotAssets.map(asset => asset.assetId);
+  }
+
+  private getFleetDescendantIds(fleetId: string): string[] {
+    const fleetAssets = this.allHierarchyAssets.filter(asset => 
+      this.isAssetDescendantOf(asset, fleetId)
+    );
+    return fleetAssets.map(asset => asset.assetId);
   }
 
   private isAssetDescendantOf(asset: Asset, ancestorId: string): boolean {
@@ -540,13 +616,9 @@ export class AssetListComponent implements OnInit {
     this.loadAssets();
   }
 
-  expandAllTreeNodes(): void {
-    this.expandCollapseTreeNodes(this.hierarchyNodes, true);
-    this.hierarchyNodes = [...this.hierarchyNodes]; // Trigger change detection
-  }
-
-  collapseAllTreeNodes(): void {
-    this.expandCollapseTreeNodes(this.hierarchyNodes, false);
+  toggleTreeExpansion(): void {
+    this.isTreeExpanded = !this.isTreeExpanded;
+    this.expandCollapseTreeNodes(this.hierarchyNodes, this.isTreeExpanded);
     this.hierarchyNodes = [...this.hierarchyNodes]; // Trigger change detection
   }
 

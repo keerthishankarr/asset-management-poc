@@ -7,6 +7,10 @@ import { MfeHostComponent } from './components/mfe-host/mfe-host.component';
 import { SimpleDemoComponent } from './components/simple-demo/simple-demo.component';
 import { CreateCustomerComponent } from './components/create-customer/create-customer.component';
 import { CreateDepotComponent } from './components/create-depot/create-depot.component';
+import { CreateLocationComponent } from './components/create-location/create-location.component';
+import { CreateChargepointComponent } from './components/create-chargepoint/create-chargepoint.component';
+import { CreateEvseComponent } from './components/create-evse/create-evse.component';
+import { CreateFleetComponent } from './components/create-fleet/create-fleet.component';
 
 const routes: Routes = [
   { path: '', component: SimpleDemoComponent },
@@ -14,6 +18,10 @@ const routes: Routes = [
   { path: 'assets', component: AssetListComponent },
   { path: 'assets/create/customer', component: CreateCustomerComponent },
   { path: 'assets/create/depot', component: CreateDepotComponent },
+  { path: 'assets/create/location', component: CreateLocationComponent },
+  { path: 'assets/create/chargepoint', component: CreateChargepointComponent },
+  { path: 'assets/create/evse', component: CreateEvseComponent },
+  { path: 'assets/create/fleet', component: CreateFleetComponent },
   { path: 'assets/:id', component: AssetDetailComponent },
   { path: 'hierarchy', component: AssetHierarchyComponent },
   { path: 'dashboard', component: MfeHostComponent },

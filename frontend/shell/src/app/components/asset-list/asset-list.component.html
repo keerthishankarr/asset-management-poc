@@ -4,17 +4,45 @@
     <div style="display: flex; justify-content: space-between; align-items: center;">
       <div>
         <h1>Asset Management</h1>
-        <p>Manage and view your {{total}} assets across different categories. Click on asset names to view details.</p>
       </div>
       <div class="add-asset-controls">
-        <button nz-button nzType="primary" (click)="addCustomerAsset()" style="margin-right: 8px;">
-          <i nz-icon nzType="plus"></i>
-          Add Customer
-        </button>
-        <button nz-button nzType="default" (click)="addDepotAsset()">
-          <i nz-icon nzType="plus"></i>
-          Add Depot
-        </button>
+        <nz-button-group class="add-asset-dropdown">
+          <button nz-button nzType="primary" (click)="addCustomerAsset()">
+            <i nz-icon nzType="plus"></i>
+            Add Asset
+          </button>
+          <button nz-button nzType="primary" nz-dropdown [nzDropdownMenu]="assetMenu" nzPlacement="bottomRight">
+            <i nz-icon nzType="down"></i>
+          </button>
+        </nz-button-group>
+        <nz-dropdown-menu #assetMenu="nzDropdownMenu">
+          <ul nz-menu>
+            <li nz-menu-item (click)="addCustomerAsset()">
+              <i nz-icon nzType="user"></i>
+              <span>Customer</span>
+            </li>
+            <li nz-menu-item (click)="addDepotAsset()">
+              <i nz-icon nzType="home"></i>
+              <span>Depot</span>
+            </li>
+            <li nz-menu-item (click)="addLocationAsset()">
+              <i nz-icon nzType="environment"></i>
+              <span>Location</span>
+            </li>
+            <li nz-menu-item (click)="addChargepointAsset()">
+              <i nz-icon nzType="thunderbolt"></i>
+              <span>Chargepoint</span>
+            </li>
+            <li nz-menu-item (click)="addEvseAsset()">
+              <i nz-icon nzType="api"></i>
+              <span>EVSE</span>
+            </li>
+            <li nz-menu-item (click)="addFleetAsset()">
+              <i nz-icon nzType="car"></i>
+              <span>Fleet</span>
+            </li>
+          </ul>
+        </nz-dropdown-menu>
       </div>
     </div>
   </div>
@@ -23,16 +51,24 @@
   <div class="content-layout">
     <!-- Left Side: Hierarchy Tree -->
     <div class="hierarchy-panel">
-      <nz-card nzTitle="Asset Hierarchy" class="hierarchy-card">
+      <nz-card class="hierarchy-card">
+        <div nz-card-title class="hierarchy-title">
+          <span>Asset Hierarchy</span>
+          <nz-tag nzColor="blue" class="asset-count-tag">
+            {{total}} assets
+          </nz-tag>
+        </div>
         <div class="hierarchy-content">
           <div class="hierarchy-controls">
-            <button nz-button nzType="text" nzSize="small" (click)="expandAllTreeNodes()" title="Expand all nodes">
-              <i nz-icon nzType="plus-square"></i>
-              Expand All
-            </button>
-            <button nz-button nzType="text" nzSize="small" (click)="collapseAllTreeNodes()" title="Collapse all nodes">
-              <i nz-icon nzType="minus-square"></i>
-              Collapse All
+            <button 
+              nz-button 
+              nzType="text" 
+              nzSize="small" 
+              (click)="toggleTreeExpansion()" 
+              [title]="isTreeExpanded ? 'Collapse all nodes' : 'Expand all nodes'"
+            >
+              <i nz-icon [nzType]="isTreeExpanded ? 'minus-square' : 'plus-square'"></i>
+              {{ isTreeExpanded ? 'Collapse All' : 'Expand All' }}
             </button>
             <button nz-button nzType="text" nzSize="small" (click)="clearTreeSelection()" title="Clear selection" *ngIf="selectedHierarchyNode">
               <i nz-icon nzType="close"></i>
