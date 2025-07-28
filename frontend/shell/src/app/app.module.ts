@@ -31,6 +31,7 @@ import { NzDatePickerModule } from 'ng-zorro-antd/date-picker';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzGridModule } from 'ng-zorro-antd/grid';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
+import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
 import { FormsModule } from '@angular/forms';
 
 import { AppComponent } from './app.component';
@@ -38,6 +39,7 @@ import { MfeHostComponent } from './components/mfe-host/mfe-host.component';
 import { AssetListComponent } from './components/asset-list/asset-list.component';
 import { AssetDetailComponent } from './components/asset-detail/asset-detail.component';
 import { AssetHierarchyComponent } from './components/asset-hierarchy/asset-hierarchy.component';
+import { AssetManagementLayoutComponent } from './components/asset-management-layout/asset-management-layout.component';
 import { SimpleDemoComponent } from './components/simple-demo/simple-demo.component';
 import { CreateCustomerComponent } from './components/create-customer/create-customer.component';
 import { CreateLocationComponent } from './components/create-location/create-location.component';
@@ -128,6 +130,7 @@ registerLocaleData(en);
     AssetListComponent,
     AssetDetailComponent,
     AssetHierarchyComponent,
+    AssetManagementLayoutComponent,
     SimpleDemoComponent,
     CreateCustomerComponent,
     CreateDepotComponent,
@@ -167,7 +170,8 @@ registerLocaleData(en);
     NzDatePickerModule,
     NzFormModule,
     NzGridModule,
-    NzInputNumberModule
+    NzInputNumberModule,
+    NzToolTipModule
   ],
   providers: [
     { provide: NZ_I18N, useValue: en_US }

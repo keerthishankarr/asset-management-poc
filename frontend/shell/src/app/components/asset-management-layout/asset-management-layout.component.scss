@@ -1,0 +1,356 @@
+.asset-management-layout {
+  display: flex;
+  height: calc(100vh - 60px); // Account for top navigation
+  width: 100%;
+  position: relative;
+  background: #f5f5f5;
+}
+
+.hierarchy-panel {
+  height: 100%;
+  background: white;
+  border-right: 1px solid #e8e8e8;
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.1);
+  z-index: 10;
+  flex-shrink: 0; // Important: prevents hierarchy panel from shrinking
+
+  &.collapsed {
+    border-right: 1px solid #d9d9d9;
+    
+    .panel-header {
+      justify-content: center;
+      padding: 12px 8px;
+    }
+  }
+
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    border-bottom: 1px solid #f0f0f0;
+    background: #fafafa;
+    min-height: 60px;
+
+    .panel-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1890ff;
+      transition: opacity 0.2s ease;
+
+      &.hidden {
+        opacity: 0;
+        visibility: hidden;
+      }
+    }
+
+    .collapse-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      transition: all 0.2s ease;
+
+      &:hover {
+        background: #e6f7ff;
+        color: #1890ff;
+      }
+
+      i {
+        font-size: 16px;
+      }
+    }
+  }
+
+  .hierarchy-content {
+    flex: 1;
+    overflow: hidden;
+    transition: opacity 0.2s ease;
+
+    &.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    ::ng-deep app-asset-hierarchy {
+      height: 100%;
+      
+      .hierarchy-container {
+        height: 100%;
+        padding: 16px;
+        background: white;
+        
+        .page-header {
+          display: none; // Hide header in combined view
+        }
+        
+        .hierarchy-content {
+          max-width: none;
+          margin: 0;
+          height: calc(100% - 16px);
+        }
+        
+        .hierarchy-layout {
+          height: calc(100% - 80px); // Account for controls
+          grid-template-columns: 1fr;
+          
+          .details-card, .info-card {
+            display: none; // Hide side panels in combined view
+          }
+        }
+        
+        .tree-card {
+          height: 100%;
+        }
+      }
+    }
+  }
+
+  .collapsed-indicator {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 8px;
+    color: #8c8c8c;
+
+    .indicator-icon {
+      margin-bottom: 20px;
+      
+      i {
+        font-size: 24px;
+        color: #1890ff;
+      }
+    }
+
+    .indicator-text {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 2px;
+      line-height: 14px;
+      text-align: center;
+      color: #8c8c8c;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+    }
+  }
+}
+
+.asset-table-panel {
+  flex: 1;
+  height: 100%;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-width: 0; // Important: allows flex item to shrink below its content size
+
+  .table-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 24px;
+    border-bottom: 1px solid #f0f0f0;
+    background: #fafafa;
+    min-height: 60px;
+
+    h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 600;
+      color: #262626;
+    }
+
+  }
+
+  .table-content {
+    flex: 1;
+    overflow: auto;
+    width: 100%;
+    
+    ::ng-deep app-asset-list {
+      height: 100%;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      
+      .asset-list-container {
+        height: 100%;
+        width: 100%;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        
+        // Page header is now handled by the asset-list component itself
+        
+        .content-layout {
+          height: calc(100% - 16px);
+          margin: 16px;
+          width: calc(100% - 32px);
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+        }
+        
+        .table-panel {
+          flex: 1;
+          min-height: 0;
+        }
+        
+        // Ensure nz-table scrolling works properly
+        nz-table {
+          .ant-table-container {
+            max-height: calc(100vh - 250px);
+          }
+        }
+      }
+    }
+  }
+}
+
+.resize-handle {
+  position: absolute;
+  left: 400px; // Fixed position at 400px (hierarchy width)
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  cursor: ew-resize;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &:hover {
+    .resize-line {
+      background: #1890ff;
+      width: 3px;
+    }
+  }
+
+  .resize-line {
+    width: 1px;
+    height: 60px;
+    background: #d9d9d9;
+    border-radius: 1px;
+    transition: all 0.2s ease;
+  }
+}
+
+// Responsive Design
+@media (max-width: 1200px) {
+  .hierarchy-panel {
+    width: 320px !important;
+    
+    &.collapsed {
+      width: 50px !important;
+    }
+  }
+  
+  .asset-table-panel {
+    width: calc(100% - 320px) !important;
+    
+    &.expanded {
+      width: calc(100% - 50px) !important;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .asset-management-layout {
+    flex-direction: column;
+    height: auto;
+  }
+  
+  .hierarchy-panel {
+    width: 100% !important;
+    height: 300px;
+    border-right: none;
+    border-bottom: 1px solid #e8e8e8;
+    
+    &.collapsed {
+      height: 60px;
+      width: 100% !important;
+      
+      .collapsed-indicator {
+        flex-direction: row;
+        justify-content: center;
+        padding: 16px;
+        
+        .indicator-text {
+          writing-mode: horizontal-tb;
+          text-orientation: mixed;
+          letter-spacing: 4px;
+          margin-left: 12px;
+        }
+      }
+    }
+  }
+  
+  .asset-table-panel {
+    width: 100% !important;
+    flex: 1;
+  }
+  
+  .resize-handle {
+    display: none;
+  }
+}
+
+// Animation for smooth transitions
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideOut {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+}
+
+.hierarchy-content:not(.hidden) {
+  animation: slideIn 0.3s ease-out;
+}
+
+.hierarchy-content.hidden {
+  animation: slideOut 0.2s ease-in;
+}
+
+// Focus and accessibility
+.collapse-button:focus {
+  outline: 2px solid #1890ff;
+  outline-offset: 2px;
+}
+
+// High contrast mode support
+@media (prefers-contrast: high) {
+  .hierarchy-panel {
+    border-right: 2px solid #000;
+  }
+  
+  .asset-table-panel {
+    border-left: 1px solid #000;
+  }
+  
+  .resize-handle .resize-line {
+    background: #000;
+  }
+}

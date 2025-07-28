@@ -3,6 +3,7 @@ import { RouterModule, Routes } from '@angular/router';
 import { AssetListComponent } from './components/asset-list/asset-list.component';
 import { AssetDetailComponent } from './components/asset-detail/asset-detail.component';
 import { AssetHierarchyComponent } from './components/asset-hierarchy/asset-hierarchy.component';
+import { AssetManagementLayoutComponent } from './components/asset-management-layout/asset-management-layout.component';
 import { MfeHostComponent } from './components/mfe-host/mfe-host.component';
 import { SimpleDemoComponent } from './components/simple-demo/simple-demo.component';
 import { CreateCustomerComponent } from './components/create-customer/create-customer.component';
@@ -16,7 +17,8 @@ import { CreateVehicleComponent } from './components/create-vehicle/create-vehic
 const routes: Routes = [
   { path: '', component: SimpleDemoComponent },
   { path: 'demo', component: SimpleDemoComponent },
-  { path: 'assets', component: AssetListComponent },
+  { path: 'assets', component: AssetManagementLayoutComponent },
+  { path: 'assets-table-only', component: AssetListComponent }, // Keep original for reference
   { path: 'assets/create/customer', component: CreateCustomerComponent },
   { path: 'assets/create/depot', component: CreateDepotComponent },
   { path: 'assets/create/location', component: CreateLocationComponent },

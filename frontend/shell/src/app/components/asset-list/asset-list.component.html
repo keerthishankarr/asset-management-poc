@@ -1,53 +1,8 @@
-<div class="asset-list-container">
+<div class="asset-list-container" [class.combined-view]="isInCombinedView" [style.width]="getTableWidth()">
   <!-- Header -->
   <div class="page-header">
-    <div style="display: flex; justify-content: space-between; align-items: center;">
-      <div>
-        <h1>Asset Management</h1>
-      </div>
-      <div class="add-asset-controls">
-        <nz-button-group class="add-asset-dropdown">
-          <button nz-button nzType="primary" (click)="addCustomerAsset()">
-            <i nz-icon nzType="plus"></i>
-            Add Asset
-          </button>
-          <button nz-button nzType="primary" nz-dropdown [nzDropdownMenu]="assetMenu" nzPlacement="bottomRight">
-            <i nz-icon nzType="down"></i>
-          </button>
-        </nz-button-group>
-        <nz-dropdown-menu #assetMenu="nzDropdownMenu">
-          <ul nz-menu>
-            <li nz-menu-item (click)="addCustomerAsset()">
-              <i nz-icon nzType="user"></i>
-              <span>Customer</span>
-            </li>
-            <li nz-menu-item (click)="addDepotAsset()">
-              <i nz-icon nzType="home"></i>
-              <span>Depot</span>
-            </li>
-            <li nz-menu-item (click)="addLocationAsset()">
-              <i nz-icon nzType="environment"></i>
-              <span>Location</span>
-            </li>
-            <li nz-menu-item (click)="addChargepointAsset()">
-              <i nz-icon nzType="thunderbolt"></i>
-              <span>Chargepoint</span>
-            </li>
-            <li nz-menu-item (click)="addEvseAsset()">
-              <i nz-icon nzType="api"></i>
-              <span>EVSE</span>
-            </li>
-            <li nz-menu-item (click)="addFleetAsset()">
-              <i nz-icon nzType="car"></i>
-              <span>Fleet</span>
-            </li>
-            <li nz-menu-item (click)="addVehicleAsset()">
-              <i nz-icon nzType="car"></i>
-              <span>Vehicle</span>
-            </li>
-          </ul>
-        </nz-dropdown-menu>
-      </div>
+    <div>
+      <h1>Asset Management</h1>
     </div>
   </div>
 
@@ -132,59 +87,61 @@
 
     <!-- Right Side: Search, Filters, and Table -->
     <div class="table-panel">
-      <!-- Search and Filter Controls -->
-      <nz-card class="search-controls">
-        <div class="search-row">
-          <div class="search-input">
-            <nz-input-group nzPrefixIcon="search">
-              <input 
-                type="text" 
-                nz-input 
-                placeholder="Search assets..." 
-                [(ngModel)]="pendingSearchTerm"
-                (keyup.enter)="applyFilters()"
-              />
-            </nz-input-group>
+      <!-- Controls Row: Search/Filter section and Add Asset button -->
+      <div class="controls-row">
+        <!-- Search and Filter Controls -->
+        <nz-card class="search-controls">
+          <div class="search-row">
+            <div class="search-input">
+              <nz-input-group nzPrefixIcon="search">
+                <input 
+                  type="text" 
+                  nz-input 
+                  placeholder="Search assets..." 
+                  [(ngModel)]="pendingSearchTerm"
+                  (keyup.enter)="applyFilters()"
+                />
+              </nz-input-group>
+            </div>
+            
+            <div class="filter-select">
+              <nz-select 
+                [(ngModel)]="pendingSelectedCategories" 
+                nzMode="multiple"
+                nzPlaceHolder="Select Categories"
+                nzAllowClear
+                (ngModelChange)="onCategoryChange()"
+                style="width: 200px"
+              >
+                <nz-option *ngFor="let category of categories" [nzValue]="category" [nzLabel]="category"></nz-option>
+              </nz-select>
+            </div>
+            
+            <div class="filter-actions">
+              <button 
+                nz-button 
+                nzType="primary" 
+                nzSize="default"
+                (click)="applyFilters()"
+                [disabled]="!hasFilterChanges()"
+                title="Apply selected filters"
+              >
+                <i nz-icon nzType="search" nzTheme="outline"></i>
+                Apply
+              </button>
+              <button 
+                nz-button 
+                nzType="default" 
+                nzSize="default"
+                (click)="clearAllFilters()"
+                [disabled]="!searchTerm && selectedCategories.length === 0 && !pendingSearchTerm && pendingSelectedCategories.length === 0"
+                title="Clear all filters and search"
+              >
+                <i nz-icon nzType="clear" nzTheme="outline"></i>
+                Clear All
+              </button>
+            </div>
           </div>
-          
-          <div class="filter-select">
-            <nz-select 
-              [(ngModel)]="pendingSelectedCategories" 
-              nzMode="multiple"
-              nzPlaceHolder="Select Categories"
-              nzAllowClear
-              (ngModelChange)="onCategoryChange()"
-              style="width: 200px"
-            >
-              <nz-option *ngFor="let category of categories" [nzValue]="category" [nzLabel]="category"></nz-option>
-            </nz-select>
-          </div>
-          
-          <div class="filter-actions">
-            <button 
-              nz-button 
-              nzType="primary" 
-              nzSize="default"
-              (click)="applyFilters()"
-              [disabled]="!hasFilterChanges()"
-              title="Apply selected filters"
-            >
-              <i nz-icon nzType="search" nzTheme="outline"></i>
-              Apply
-            </button>
-            <button 
-              nz-button 
-              nzType="default" 
-              nzSize="default"
-              (click)="clearAllFilters()"
-              [disabled]="!searchTerm && selectedCategories.length === 0 && !pendingSearchTerm && pendingSelectedCategories.length === 0"
-              title="Clear all filters and search"
-            >
-              <i nz-icon nzType="clear" nzTheme="outline"></i>
-              Clear All
-            </button>
-          </div>
-        </div>
         
         <!-- Active Filters Display -->
         <div class="active-filters" *ngIf="searchTerm || selectedCategories.length > 0 || selectedHierarchyNode">
@@ -206,6 +163,59 @@
         </div>
       </nz-card>
 
+      <!-- Add Asset Button - Visually Separated -->
+      <div class="add-asset-section">
+        <button 
+          nz-button 
+          nzType="primary" 
+          nzSize="default"
+          nz-dropdown
+          [nzDropdownMenu]="assetTypeMenu"
+          nzTrigger="click"
+          nzPlacement="bottomRight"
+          title="Select asset type to create"
+          class="add-asset-button"
+        >
+          <i nz-icon nzType="plus" nzTheme="outline"></i>
+          Add Asset
+          <i nz-icon nzType="down" nzTheme="outline" class="dropdown-arrow"></i>
+        </button>
+        
+        <nz-dropdown-menu #assetTypeMenu="nzDropdownMenu">
+          <ul nz-menu>
+            <li nz-menu-item (click)="addCustomerAsset()">
+              <i nz-icon nzType="user" nzTheme="outline"></i>
+              <span>Create Customer</span>
+            </li>
+            <li nz-menu-item (click)="addDepotAsset()">
+              <i nz-icon nzType="home" nzTheme="outline"></i>
+              <span>Create Depot</span>
+            </li>
+            <li nz-menu-item (click)="addFleetAsset()">
+              <i nz-icon nzType="car" nzTheme="outline"></i>
+              <span>Create Fleet</span>
+            </li>
+            <li nz-menu-item (click)="addLocationAsset()">
+              <i nz-icon nzType="environment" nzTheme="outline"></i>
+              <span>Create Location</span>
+            </li>
+            <li nz-menu-item (click)="addChargepointAsset()">
+              <i nz-icon nzType="thunderbolt" nzTheme="outline"></i>
+              <span>Create Chargepoint</span>
+            </li>
+            <li nz-menu-item (click)="addEvseAsset()">
+              <i nz-icon nzType="api" nzTheme="outline"></i>
+              <span>Create EVSE</span>
+            </li>
+            <li nz-menu-item (click)="addVehicleAsset()">
+              <i nz-icon nzType="car" nzTheme="outline"></i>
+              <span>Create Vehicle</span>
+            </li>
+          </ul>
+        </nz-dropdown-menu>
+      </div>
+    </div>
+
       <!-- Assets Table -->
   <nz-table 
     #assetsTable 
@@ -222,6 +232,7 @@
     (nzPageIndexChange)="onPageChange($event)"
     (nzPageSizeChange)="onPageSizeChange($event)"
     nzSize="middle"
+    [nzScroll]="{ y: 'calc(100vh - 300px)' }"
   >
     <thead>
       <tr>

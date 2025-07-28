@@ -1,6 +1,9 @@
-import { Component, OnInit, ChangeDetectorRef, AfterViewInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, AfterViewInit, Input, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
+import { Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 import { AssetService, Asset } from '../../services/asset.service';
+import { LayoutStateService } from '../../services/layout-state.service';
 import { NzTreeNodeOptions, NzFormatEmitEvent } from 'ng-zorro-antd/tree';
 
 @Component({
@@ -8,22 +11,38 @@ import { NzTreeNodeOptions, NzFormatEmitEvent } from 'ng-zorro-antd/tree';
   templateUrl: './asset-hierarchy.component.html',
   styleUrls: ['./asset-hierarchy.component.scss']
 })
-export class AssetHierarchyComponent implements OnInit, AfterViewInit {
+export class AssetHierarchyComponent implements OnInit, AfterViewInit, OnDestroy {
+  @Input() isCollapsed: boolean = false;
+  
   nodes: NzTreeNodeOptions[] = [];
   originalNodes: NzTreeNodeOptions[] = []; // Keep original nodes for search
   loading = false;
   selectedNode: any = null;
   searchValue = '';
   allAssets: Asset[] = []; // Cache all assets for efficient hierarchy building
+  allNodesExpanded = false; // Track if all nodes are currently expanded
+  
+  private destroy$ = new Subject<void>();
 
   constructor(
     private assetService: AssetService,
     private router: Router,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private layoutStateService: LayoutStateService
   ) {}
 
   ngOnInit(): void {
     this.loadHierarchy();
+    
+    // Subscribe to filter changes from layout service
+    this.layoutStateService.hierarchyFilter$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(filter => {
+        if (filter !== this.searchValue) {
+          this.searchValue = filter;
+          this.onSearch();
+        }
+      });
   }
 
   ngAfterViewInit(): void {
@@ -31,6 +50,11 @@ export class AssetHierarchyComponent implements OnInit, AfterViewInit {
     setTimeout(() => {
       this.cdr.detectChanges();
     }, 100);
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   loadHierarchy(): void {
@@ -81,15 +105,21 @@ export class AssetHierarchyComponent implements OnInit, AfterViewInit {
   }
 
   private buildHierarchyFromCache(): void {
+    // Filter for only Customer, Depot, Location, and Fleet categories
+    const hierarchyAssets = this.allAssets.filter(asset => 
+      ['Customer', 'Depot', 'Location', 'Fleet'].includes(asset.categoryName) && !asset.isDeleted
+    );
+    
     // Get only Customer assets as root nodes (customers have no parent)
-    const customerAssets = this.allAssets.filter(asset => 
+    const customerAssets = hierarchyAssets.filter(asset => 
       asset.categoryName === 'Customer' && (!asset.parentAssetId || asset.parentAssetId === '') && !asset.isDeleted
     );
     
     console.log(`Building customer-based hierarchy from ${customerAssets.length} customer assets`);
+    console.log(`Using filtered asset categories: Customer, Depot, Location, Fleet`);
     
     // Create tree nodes directly from customers (no category grouping)
-    this.originalNodes = customerAssets.map(customer => this.createTreeNodeWithChildren(customer));
+    this.originalNodes = customerAssets.map(customer => this.createTreeNodeWithChildren(customer, hierarchyAssets));
     this.nodes = [...this.originalNodes]; // Copy for display
     
     console.log(`Created ${this.nodes.length} customer root nodes`);
@@ -118,9 +148,31 @@ export class AssetHierarchyComponent implements OnInit, AfterViewInit {
     }));
   }
 
-  private createTreeNodeWithChildren(asset: Asset): NzTreeNodeOptions {
-    const children = this.allAssets.filter(child => 
-      child.parentAssetId === asset.assetId && !child.isDeleted
+  private createTreeNodeWithChildren(asset: Asset, hierarchyAssets?: Asset[]): NzTreeNodeOptions {
+    const assetsToUse = hierarchyAssets || this.allAssets;
+    
+    // Filter children to only include hierarchy categories: Customer -> (Depot, Fleet) -> Location
+    let allowedChildCategories: string[] = [];
+    
+    switch (asset.categoryName) {
+      case 'Customer':
+        allowedChildCategories = ['Depot', 'Fleet'];
+        break;
+      case 'Depot':
+        allowedChildCategories = ['Location'];
+        break;
+      case 'Location':
+        allowedChildCategories = []; // Locations are leaf nodes in this hierarchy
+        break;
+      case 'Fleet':
+        allowedChildCategories = []; // Fleets are leaf nodes in this hierarchy
+        break;
+    }
+    
+    const children = assetsToUse.filter(child => 
+      child.parentAssetId === asset.assetId && 
+      allowedChildCategories.includes(child.categoryName) &&
+      !child.isDeleted
     );
     
     return {
@@ -128,10 +180,10 @@ export class AssetHierarchyComponent implements OnInit, AfterViewInit {
       key: asset.assetId,
       icon: this.getIconForCategory(asset.categoryName),
       isLeaf: children.length === 0,
-      expanded: asset.categoryName === 'Customer', // Expand customers by default
+      expanded: false, // Tree collapsed by default - users can expand as needed
       category: asset.categoryName,
       assetData: asset,
-      children: children.map(child => this.createTreeNodeWithChildren(child))
+      children: children.map(child => this.createTreeNodeWithChildren(child, assetsToUse))
     };
   }
 
@@ -312,6 +364,18 @@ export class AssetHierarchyComponent implements OnInit, AfterViewInit {
   onNodeClick(event: NzFormatEmitEvent): void {
     this.selectedNode = event.node;
     console.log('Node clicked:', event.node?.title, 'Key:', event.node?.key);
+    
+    // Update selected asset in layout service for synchronization with table
+    if (event.node?.origin && event.node.origin['assetData']) {
+      const assetData = event.node.origin['assetData'] as Asset;
+      console.log('Setting selected asset for table filtering:', assetData.name, assetData.categoryName);
+      
+      // Set the selected asset for highlighting
+      this.layoutStateService.setSelectedAsset(assetData);
+      
+      // Set hierarchy node filter to trigger proper hierarchical filtering in asset table
+      this.layoutStateService.setHierarchyNodeFilter(assetData);
+    }
   }
 
   onNodeExpand(event: NzFormatEmitEvent): void {
@@ -373,13 +437,9 @@ export class AssetHierarchyComponent implements OnInit, AfterViewInit {
     return count;
   }
 
-  expandAll(): void {
-    this.expandAllNodes(this.nodes, true);
-    this.nodes = [...this.nodes]; // Trigger change detection
-  }
-
-  collapseAll(): void {
-    this.expandAllNodes(this.nodes, false);
+  toggleExpandAll(): void {
+    this.allNodesExpanded = !this.allNodesExpanded;
+    this.expandAllNodes(this.nodes, this.allNodesExpanded);
     this.nodes = [...this.nodes]; // Trigger change detection
   }
 
@@ -393,6 +453,9 @@ export class AssetHierarchyComponent implements OnInit, AfterViewInit {
   }
 
   onSearch(): void {
+    // Update layout service with current search term for synchronization
+    this.layoutStateService.setHierarchyFilter(this.searchValue);
+    
     if (!this.searchValue.trim()) {
       // If search is empty, show all nodes
       this.nodes = [...this.originalNodes];
@@ -407,6 +470,11 @@ export class AssetHierarchyComponent implements OnInit, AfterViewInit {
     
     // Expand all nodes that contain matches
     this.expandMatchingNodes(this.nodes);
+  }
+  
+  onSearchInputChange(): void {
+    // Call onSearch when user types (for real-time search)
+    this.onSearch();
   }
 
   private filterNodesRecursively(nodes: NzTreeNodeOptions[], searchTerm: string): NzTreeNodeOptions[] {
@@ -451,6 +519,10 @@ export class AssetHierarchyComponent implements OnInit, AfterViewInit {
     this.searchValue = '';
     // Deep copy the original nodes to preserve expanded states
     this.nodes = this.deepCopyNodes(this.originalNodes);
+    
+    // Also clear the node filter to reset table filtering
+    this.layoutStateService.setHierarchyNodeFilter(null);
+    this.selectedNode = null;
   }
 
   private deepCopyNodes(nodes: NzTreeNodeOptions[]): NzTreeNodeOptions[] {

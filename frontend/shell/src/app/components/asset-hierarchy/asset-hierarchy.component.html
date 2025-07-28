@@ -1,4 +1,4 @@
-<div class="hierarchy-container">
+<div class="hierarchy-container" [class.combined-view]="isCollapsed">
   <!-- Header -->
   <div class="page-header">
     <h1>Customer Asset Hierarchy</h1>
@@ -17,7 +17,7 @@
               placeholder="Search customers, assets, categories..." 
               [(ngModel)]="searchValue"
               (keyup.enter)="onSearch()"
-              (input)="onSearch()"
+              (input)="onSearchInputChange()"
             />
           </nz-input-group>
           <ng-template #clearSearchTpl>
@@ -31,13 +31,9 @@
         </div>
         
         <div class="action-buttons">
-          <button nz-button nzType="default" (click)="expandAll()">
-            <i nz-icon nzType="plus-square"></i>
-            Expand All
-          </button>
-          <button nz-button nzType="default" (click)="collapseAll()">
-            <i nz-icon nzType="minus-square"></i>
-            Collapse All
+          <button nz-button nzType="default" (click)="toggleExpandAll()">
+            <i nz-icon [nzType]="allNodesExpanded ? 'minus-square' : 'plus-square'"></i>
+            {{ allNodesExpanded ? 'Collapse All' : 'Expand All' }}
           </button>
         </div>
       </div>

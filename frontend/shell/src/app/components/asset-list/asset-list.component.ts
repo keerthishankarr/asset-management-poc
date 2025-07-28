@@ -1,6 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, Input, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
+import { Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 import { AssetService, Asset, AssetResponse } from '../../services/asset.service';
+import { LayoutStateService } from '../../services/layout-state.service';
 import { NzTreeNodeOptions, NzFormatEmitEvent } from 'ng-zorro-antd/tree';
 
 @Component({
@@ -8,7 +11,9 @@ import { NzTreeNodeOptions, NzFormatEmitEvent } from 'ng-zorro-antd/tree';
   templateUrl: './asset-list.component.html',
   styleUrls: ['./asset-list.component.scss']
 })
-export class AssetListComponent implements OnInit {
+export class AssetListComponent implements OnInit, OnDestroy {
+  @Input() availableWidth: string = '100%';
+  @Input() isInCombinedView: boolean = false;
   assets: Asset[] = [];
   loading = false;
   total = 0;
@@ -39,13 +44,64 @@ export class AssetListComponent implements OnInit {
   selectedHierarchyNode: any = null;
   allHierarchyAssets: Asset[] = [];
   isTreeExpanded = false; // Track current expansion state
+  
+  private destroy$ = new Subject<void>();
 
   constructor(
     private assetService: AssetService,
+    private layoutStateService: LayoutStateService,
     private router: Router
   ) {}
 
   ngOnInit(): void {
+    // Subscribe to selected asset changes from hierarchy
+    this.layoutStateService.selectedAsset$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(asset => {
+        if (asset && this.isInCombinedView) {
+          this.highlightAssetInTable(asset);
+        }
+      });
+    
+    // Subscribe to hierarchy filter changes
+    this.layoutStateService.hierarchyFilter$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(filter => {
+        if (this.isInCombinedView && filter !== this.searchTerm) {
+          this.searchTerm = filter;
+          this.pendingSearchTerm = filter;
+          this.applyFilters();
+        }
+      });
+
+    // Subscribe to hierarchy node filter changes for proper hierarchical filtering
+    this.layoutStateService.hierarchyNodeFilter$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(asset => {
+        if (this.isInCombinedView && asset) {
+          console.log('Hierarchy node filter changed to:', asset.name, asset.categoryName);
+          
+          // Set the selected hierarchy node to trigger hierarchical filtering
+          this.selectedHierarchyNode = {
+            key: asset.assetId,
+            category: asset.categoryName,
+            assetData: asset
+          };
+          
+          // Clear search term to rely on hierarchical filtering
+          this.searchTerm = '';
+          this.pendingSearchTerm = '';
+          
+          // Reset page and reload assets with hierarchy filter
+          this.pageIndex = 0;
+          this.loadAssets();
+        } else if (this.isInCombinedView && !asset) {
+          // Clear hierarchy filter
+          this.selectedHierarchyNode = null;
+          this.pageIndex = 0;
+          this.loadAssets();
+        }
+      });
     console.log(`Component initialized - pageIndex: ${this.pageIndex}, pageSize: ${this.pageSize}`);
     
     // Initialize pending filters to match current filters
@@ -61,6 +117,11 @@ export class AssetListComponent implements OnInit {
     
     // Refresh customers list when returning from customer creation
     this.refreshCustomersIfNeeded();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   refreshCustomersIfNeeded(): void {
@@ -702,5 +763,32 @@ export class AssetListComponent implements OnInit {
         ]
       }
     ];
+  }
+
+  // Helper method to highlight asset in table when selected from hierarchy
+  private highlightAssetInTable(asset: Asset): void {
+    // Find the asset in the current table data and scroll to it if needed
+    const assetIndex = this.assets.findIndex(a => a.assetId === asset.assetId);
+    if (assetIndex >= 0) {
+      // Asset is visible in current page, highlight it
+      setTimeout(() => {
+        const tableRows = document.querySelectorAll('tr[data-asset-id]');
+        tableRows.forEach(row => row.classList.remove('highlighted-row'));
+        
+        const targetRow = document.querySelector(`tr[data-asset-id="${asset.assetId}"]`);
+        if (targetRow) {
+          targetRow.classList.add('highlighted-row');
+          targetRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 100);
+    } else {
+      // Asset is not in current page, might need to search or filter
+      console.log('Selected asset not visible in current table view:', asset.name);
+    }
+  }
+
+  // Get table container width based on available width
+  getTableWidth(): string {
+    return this.isInCombinedView ? this.availableWidth : '100%';
   }
 }
