@@ -1,0 +1,51 @@
+{
+  "name": "@asset-mgmt/asset-management",
+  "version": "1.0.0",
+  "description": "Asset Management Micro Frontend",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve --port 4201",
+    "build": "ng build",
+    "build:single-spa": "ng build --configuration production",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test",
+    "lint": "ng lint",
+    "serve:single-spa": "npm run build:single-spa && npx http-server dist/asset-management -p 4201 --cors"
+  },
+  "dependencies": {
+    "@angular/animations": "^17.1.0",
+    "@angular/common": "^17.1.0",
+    "@angular/compiler": "^17.1.0",
+    "@angular/core": "^17.1.0",
+    "@angular/forms": "^17.1.0",
+    "@angular/platform-browser": "^17.1.0",
+    "@angular/platform-browser-dynamic": "^17.1.0",
+    "@angular/router": "^17.1.0",
+    "@angular/cdk": "^17.1.0",
+    "single-spa": "^6.0.0",
+    "single-spa-angular": "^8.0.0",
+    "ng-zorro-antd": "^17.1.0",
+    "@ant-design/icons-angular": "^17.0.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.6.0",
+    "zone.js": "~0.14.0"
+  },
+  "devDependencies": {
+    "@angular-devkit/build-angular": "^17.1.0",
+    "@angular/cli": "^17.1.0",
+    "@angular/compiler-cli": "^17.1.0",
+    "@types/jasmine": "~5.1.0",
+    "@types/node": "^20.11.0",
+    "jasmine-core": "~5.1.0",
+    "karma": "~6.4.0",
+    "karma-chrome-headless": "~6.4.0",
+    "karma-coverage": "~2.2.0",
+    "karma-jasmine": "~5.1.0",
+    "karma-jasmine-html-reporter": "~2.1.0",
+    "typescript": "~5.3.0",
+    "webpack": "^5.90.0",
+    "webpack-config-single-spa": "^5.3.0",
+    "@module-federation/webpack": "^2.4.0",
+    "http-server": "^14.1.1"
+  }
+}
