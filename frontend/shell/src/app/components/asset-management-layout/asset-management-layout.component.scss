@@ -115,30 +115,24 @@
   .collapsed-indicator {
     flex: 1;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
     padding: 20px 8px;
-    color: #8c8c8c;
 
     .indicator-icon {
-      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       
       i {
         font-size: 24px;
         color: #1890ff;
+        transition: color 0.2s ease;
       }
-    }
-
-    .indicator-text {
-      font-size: 11px;
-      font-weight: 500;
-      letter-spacing: 2px;
-      line-height: 14px;
-      text-align: center;
-      color: #8c8c8c;
-      writing-mode: vertical-rl;
-      text-orientation: mixed;
+      
+      &:hover i {
+        color: #40a9ff;
+      }
     }
   }
 }
@@ -282,13 +276,6 @@
         flex-direction: row;
         justify-content: center;
         padding: 16px;
-        
-        .indicator-text {
-          writing-mode: horizontal-tb;
-          text-orientation: mixed;
-          letter-spacing: 4px;
-          margin-left: 12px;
-        }
       }
     }
   }

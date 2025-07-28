@@ -1,6 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AssetService, Asset } from '../../services/asset.service';
+import { NzModalService } from 'ng-zorro-antd/modal';
+import { NzMessageService } from 'ng-zorro-antd/message';
 
 @Component({
   selector: 'app-asset-detail',
@@ -241,7 +243,9 @@ export class AssetDetailComponent implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private router: Router,
-    private assetService: AssetService
+    private assetService: AssetService,
+    private modal: NzModalService,
+    private message: NzMessageService
   ) {
     this.assetId = this.route.snapshot.paramMap.get('id') || '';
   }
@@ -1664,5 +1668,160 @@ export class AssetDetailComponent implements OnInit {
       return this.editingAsset.data.connectors;
     }
     return this.asset?.data?.connectors || [];
+  }
+
+  // Delete current asset with confirmation and child validation
+  deleteAsset(): void {
+    if (!this.asset) return;
+
+    // First check if asset has children
+    this.assetService.getAssetDescendants(this.asset.assetId).subscribe({
+      next: (descendants) => {
+        const activeChildren = descendants.filter(child => !child.isDeleted);
+        
+        if (activeChildren.length > 0) {
+          // Show error modal for assets with children
+          this.modal.error({
+            nzTitle: 'Cannot Delete Asset',
+            nzContent: `
+              <p>Asset "${this.asset!.name}" cannot be deleted because it has ${activeChildren.length} active child assets.</p>
+              <p>Please delete the child assets first before deleting this asset.</p>
+              <br/>
+              <p><strong>Child assets:</strong></p>
+              <ul>
+                ${activeChildren.slice(0, 5).map(child => `<li>${child.name} (${child.categoryName})</li>`).join('')}
+                ${activeChildren.length > 5 ? `<li>... and ${activeChildren.length - 5} more</li>` : ''}
+              </ul>
+            `,
+            nzOkText: 'OK',
+            nzWidth: 500
+          });
+        } else {
+          // Show confirmation dialog for assets without children
+          this.modal.confirm({
+            nzTitle: 'Delete Asset',
+            nzContent: `
+              <p>Are you sure you want to delete the asset <strong>"${this.asset!.name}"</strong>?</p>
+              <p><small>Asset ID: ${this.asset!.assetId}</small></p>
+              <p><small>Category: ${this.asset!.categoryName}</small></p>
+              <br/>
+              <p><strong>This action cannot be undone.</strong></p>
+            `,
+            nzOkText: 'Delete',
+            nzOkType: 'primary',
+            nzOkDanger: true,
+            nzCancelText: 'Cancel',
+            nzWidth: 450,
+            nzOnOk: () => this.performDelete(this.asset!)
+          });
+        }
+      },
+      error: (error) => {
+        console.error('Error checking asset children:', error);
+        this.message.error('Failed to check asset dependencies. Please try again.');
+      }
+    });
+  }
+
+  // Delete child asset from details view
+  deleteChildAsset(childAsset: Asset): void {
+    // First check if child asset has children
+    this.assetService.getAssetDescendants(childAsset.assetId).subscribe({
+      next: (descendants) => {
+        const activeChildren = descendants.filter(child => !child.isDeleted);
+        
+        if (activeChildren.length > 0) {
+          // Show error modal for assets with children
+          this.modal.error({
+            nzTitle: 'Cannot Delete Asset',
+            nzContent: `
+              <p>Asset "${childAsset.name}" cannot be deleted because it has ${activeChildren.length} active child assets.</p>
+              <p>Please delete the child assets first before deleting this asset.</p>
+              <br/>
+              <p><strong>Child assets:</strong></p>
+              <ul>
+                ${activeChildren.slice(0, 5).map(child => `<li>${child.name} (${child.categoryName})</li>`).join('')}
+                ${activeChildren.length > 5 ? `<li>... and ${activeChildren.length - 5} more</li>` : ''}
+              </ul>
+            `,
+            nzOkText: 'OK',
+            nzWidth: 500
+          });
+        } else {
+          // Show confirmation dialog for assets without children
+          this.modal.confirm({
+            nzTitle: 'Delete Child Asset',
+            nzContent: `
+              <p>Are you sure you want to delete the asset <strong>"${childAsset.name}"</strong>?</p>
+              <p><small>Asset ID: ${childAsset.assetId}</small></p>
+              <p><small>Category: ${childAsset.categoryName}</small></p>
+              <br/>
+              <p><strong>This action cannot be undone.</strong></p>
+            `,
+            nzOkText: 'Delete',
+            nzOkType: 'primary',
+            nzOkDanger: true,
+            nzCancelText: 'Cancel',
+            nzWidth: 450,
+            nzOnOk: () => this.performChildDelete(childAsset)
+          });
+        }
+      },
+      error: (error) => {
+        console.error('Error checking child asset children:', error);
+        this.message.error('Failed to check asset dependencies. Please try again.');
+      }
+    });
+  }
+
+  // Perform the actual delete operation for main asset
+  private performDelete(asset: Asset): void {
+    this.saving = true;
+    this.assetService.deleteAsset(asset.assetId).subscribe({
+      next: () => {
+        this.message.success(`Asset "${asset.name}" has been deleted successfully.`);
+        // Navigate back to assets list
+        this.router.navigate(['/assets']);
+      },
+      error: (error) => {
+        console.error('Error deleting asset:', error);
+        this.saving = false;
+        
+        // Handle specific error cases
+        if (error.status === 409) {
+          this.message.error('Cannot delete asset: It has active child assets.');
+        } else if (error.status === 404) {
+          this.message.error('Asset not found.');
+        } else {
+          this.message.error('Failed to delete asset. Please try again.');
+        }
+      }
+    });
+  }
+
+  // Perform the actual delete operation for child asset
+  private performChildDelete(childAsset: Asset): void {
+    this.saving = true;
+    this.assetService.deleteAsset(childAsset.assetId).subscribe({
+      next: () => {
+        this.message.success(`Asset "${childAsset.name}" has been deleted successfully.`);
+        // Reload child assets to reflect changes
+        this.loadChildAssets();
+        this.saving = false;
+      },
+      error: (error) => {
+        console.error('Error deleting child asset:', error);
+        this.saving = false;
+        
+        // Handle specific error cases
+        if (error.status === 409) {
+          this.message.error('Cannot delete asset: It has active child assets.');
+        } else if (error.status === 404) {
+          this.message.error('Asset not found.');
+        } else {
+          this.message.error('Failed to delete asset. Please try again.');
+        }
+      }
+    });
   }
 }

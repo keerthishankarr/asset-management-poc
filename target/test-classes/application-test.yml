@@ -1,0 +1,28 @@
+spring:
+  data:
+    mongodb:
+      uri: mongodb://root:jiRwe9MPqq@localhost:27018/amsdb-test?directConnection=true&authMechanism=SCRAM-SHA-1
+  
+  cache:
+    type: none # Disable caching for tests
+  
+  logging:
+    level:
+      com.siemens.asset: DEBUG
+      org.springframework.data.mongodb: DEBUG
+      org.testcontainers: INFO
+
+# Disable security for tests
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    org.springframework.test: INFO
+    org.springframework.boot.test: INFO

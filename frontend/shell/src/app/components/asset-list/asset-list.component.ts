@@ -5,6 +5,8 @@ import { takeUntil } from 'rxjs/operators';
 import { AssetService, Asset, AssetResponse } from '../../services/asset.service';
 import { LayoutStateService } from '../../services/layout-state.service';
 import { NzTreeNodeOptions, NzFormatEmitEvent } from 'ng-zorro-antd/tree';
+import { NzModalService } from 'ng-zorro-antd/modal';
+import { NzMessageService } from 'ng-zorro-antd/message';
 
 @Component({
   selector: 'app-asset-list',
@@ -50,7 +52,9 @@ export class AssetListComponent implements OnInit, OnDestroy {
   constructor(
     private assetService: AssetService,
     private layoutStateService: LayoutStateService,
-    private router: Router
+    private router: Router,
+    private modal: NzModalService,
+    private message: NzMessageService
   ) {}
 
   ngOnInit(): void {
@@ -790,5 +794,81 @@ export class AssetListComponent implements OnInit, OnDestroy {
   // Get table container width based on available width
   getTableWidth(): string {
     return this.isInCombinedView ? this.availableWidth : '100%';
+  }
+
+  // Delete asset with confirmation and child validation
+  deleteAsset(asset: Asset): void {
+    // First check if asset has children
+    this.assetService.getAssetDescendants(asset.assetId).subscribe({
+      next: (descendants) => {
+        const activeChildren = descendants.filter(child => !child.isDeleted);
+        
+        if (activeChildren.length > 0) {
+          // Show error modal for assets with children
+          this.modal.error({
+            nzTitle: 'Cannot Delete Asset',
+            nzContent: `
+              <p>Asset "${asset.name}" cannot be deleted because it has ${activeChildren.length} active child assets.</p>
+              <p>Please delete the child assets first before deleting this asset.</p>
+              <br/>
+              <p><strong>Child assets:</strong></p>
+              <ul>
+                ${activeChildren.slice(0, 5).map(child => `<li>${child.name} (${child.categoryName})</li>`).join('')}
+                ${activeChildren.length > 5 ? `<li>... and ${activeChildren.length - 5} more</li>` : ''}
+              </ul>
+            `,
+            nzOkText: 'OK',
+            nzWidth: 500
+          });
+        } else {
+          // Show confirmation dialog for assets without children
+          this.modal.confirm({
+            nzTitle: 'Delete Asset',
+            nzContent: `
+              <p>Are you sure you want to delete the asset <strong>"${asset.name}"</strong>?</p>
+              <p><small>Asset ID: ${asset.assetId}</small></p>
+              <p><small>Category: ${asset.categoryName}</small></p>
+              <br/>
+              <p><strong>This action cannot be undone.</strong></p>
+            `,
+            nzOkText: 'Delete',
+            nzOkType: 'primary',
+            nzOkDanger: true,
+            nzCancelText: 'Cancel',
+            nzWidth: 450,
+            nzOnOk: () => this.performDelete(asset)
+          });
+        }
+      },
+      error: (error) => {
+        console.error('Error checking asset children:', error);
+        this.message.error('Failed to check asset dependencies. Please try again.');
+      }
+    });
+  }
+
+  // Perform the actual delete operation
+  private performDelete(asset: Asset): void {
+    this.loading = true;
+    this.assetService.deleteAsset(asset.assetId).subscribe({
+      next: () => {
+        this.message.success(`Asset "${asset.name}" has been deleted successfully.`);
+        this.loadAssets(); // Reload the assets list
+        this.loadHierarchy(); // Reload hierarchy tree to reflect changes
+      },
+      error: (error) => {
+        console.error('Error deleting asset:', error);
+        this.loading = false;
+        
+        // Handle specific error cases
+        if (error.status === 409) {
+          this.message.error('Cannot delete asset: It has active child assets.');
+        } else if (error.status === 404) {
+          this.message.error('Asset not found.');
+        } else {
+          this.message.error('Failed to delete asset. Please try again.');
+        }
+      }
+    });
   }
 }

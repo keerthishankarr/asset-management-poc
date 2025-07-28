@@ -281,6 +281,9 @@
         >
           Last Modified
         </th>
+        <th nzWidth="100px" nzAlign="center">
+          Actions
+        </th>
       </tr>
     </thead>
     <tbody>
@@ -334,6 +337,22 @@
         </td>
         <td>
           {{ formatDate(asset.lastModifiedOn) }}
+        </td>
+        <td nzAlign="center">
+          <div class="action-buttons">
+            <button 
+              nz-button 
+              nzType="text" 
+              nzSize="small"
+              nzDanger
+              nz-tooltip="Delete Asset"
+              nzTooltipPlacement="top"
+              (click)="deleteAsset(asset)"
+              [disabled]="loading"
+            >
+              <i nz-icon nzType="delete" nzTheme="outline"></i>
+            </button>
+          </div>
         </td>
       </tr>
     </tbody>

@@ -1,0 +1,345 @@
+# Asset Management API Test Collection
+# Use this file with HTTP clients like REST Client in VS Code or IntelliJ
+
+### Variables
+@baseUrl = http://localhost:8080/api/v1
+
+### Health Check
+GET {{baseUrl}}/assets/health
+
+### Get All Categories
+GET {{baseUrl}}/assets/categories
+
+### Create Customer (Root Asset)
+POST {{baseUrl}}/assets
+Content-Type: application/json
+
+{
+  "categoryName": "customer",
+  "name": "ACME Corporation",
+  "data": {
+    "id": "ACME-001",
+    "description": "ACME Corporation - EV Charging Solutions",
+    "email": "contact@acme.com",
+    "phoneNos": "+1-555-0123",
+    "country": "USA",
+    "state": "California",
+    "zipcode": "90210"
+  }
+}
+
+### Create Another Customer
+POST {{baseUrl}}/assets
+Content-Type: application/json
+
+{
+  "categoryName": "customer",
+  "name": "Beta Energy",
+  "data": {
+    "id": "BETA-001",
+    "description": "Beta Energy Solutions",
+    "email": "info@betaenergy.com",
+    "phoneNos": "+1-555-0456",
+    "country": "USA",
+    "state": "Texas",
+    "zipcode": "73301"
+  }
+}
+
+### Get All Root Assets (Customers)
+GET {{baseUrl}}/assets/hierarchy
+
+### Create Depot under Customer
+# Replace {CUSTOMER_ASSET_ID} with actual customer asset ID from previous response
+POST {{baseUrl}}/assets
+Content-Type: application/json
+
+{
+  "categoryName": "depot",
+  "name": "Main Depot",
+  "parentAssetId": "{CUSTOMER_ASSET_ID}",
+  "data": {
+    "id": "DEPOT-001",
+    "supplyVoltage": "480V",
+    "timezone": "America/Los_Angeles",
+    "gridConnection": "Grid-Connected",
+    "localGeneration": "Solar",
+    "energySupplier": "PG&E",
+    "tariffID": "E-19",
+    "chargingDuringNonOperatingHours": true,
+    "totalLoadLimit": 1000,
+    "primaryLoadLimit": 800,
+    "chargingLoadLimit": 200,
+    "address1": "123 Industrial Blvd",
+    "city": "San Francisco",
+    "state": "CA",
+    "country": "USA",
+    "zipcode": "94105",
+    "primaryContactName": "John Smith",
+    "primaryContactPhone": "+1-555-1001",
+    "primaryContactEmail": "john.smith@acme.com"
+  }
+}
+
+### Create Location under Depot
+# Replace {DEPOT_ASSET_ID} with actual depot asset ID
+POST {{baseUrl}}/assets
+Content-Type: application/json
+
+{
+  "categoryName": "location",
+  "name": "North Parking Lot",
+  "parentAssetId": "{DEPOT_ASSET_ID}",
+  "data": {
+    "id": "LOC-001",
+    "chargingDuringNonOperatingHours": true,
+    "allowGuestCharging": false,
+    "operatingHours": "06:00-22:00",
+    "loadLimit": 500,
+    "address1": "123 Industrial Blvd - North Lot",
+    "latitude": 37.7749,
+    "longitude": -122.4194,
+    "email": "north-lot@acme.com",
+    "phoneNos": "+1-555-1002",
+    "city": "San Francisco",
+    "state": "CA",
+    "country": "USA",
+    "zipcode": "94105"
+  }
+}
+
+### Create Chargepoint under Location
+# Replace {LOCATION_ASSET_ID} with actual location asset ID
+POST {{baseUrl}}/assets
+Content-Type: application/json
+
+{
+  "categoryName": "chargepoint",
+  "name": "CP-001",
+  "parentAssetId": "{LOCATION_ASSET_ID}",
+  "data": {
+    "id": "CP-001",
+    "numberofEVSE": 2,
+    "nominalVoltage": 480,
+    "nominalCurrent": 125,
+    "connectionProtocol": "OCPP 1.6",
+    "OCPPURL": "wss://chargers.acme.com/ocpp",
+    "lifecycleStatus": "Commissioned",
+    "maxCurrent": 150,
+    "version": "1.6",
+    "latitude": 37.7749,
+    "longitude": -122.4194,
+    "serialNo": "CP001-SN123456",
+    "manufacturer": "SiemensCharger",
+    "efficiency": 95.5,
+    "maxPower": 150,
+    "powerFactor": 0.95,
+    "commissioningDate": "2024-01-15",
+    "phases": 3,
+    "subtype": "DC Fast Charger",
+    "chargingRateUnit": "kW",
+    "locationtype": "Outdoor",
+    "model": "VersiCharge IQ",
+    "firmwareVersion": "2.1.3",
+    "type": "DC"
+  }
+}
+
+### Create EVSE under Chargepoint
+# Replace {CHARGEPOINT_ASSET_ID} with actual chargepoint asset ID
+POST {{baseUrl}}/assets
+Content-Type: application/json
+
+{
+  "categoryName": "evse",
+  "name": "EVSE-001",
+  "parentAssetId": "{CHARGEPOINT_ASSET_ID}",
+  "data": {
+    "id": "EVSE-001",
+    "nominalCurrent": 125,
+    "locationtype": "Outdoor",
+    "uid": "EVSE001-UID",
+    "evseId": "US*ACME*EVSE001",
+    "manufacturer": "SiemensCharger",
+    "serialNo": "EVSE001-SN789012",
+    "version": "1.0",
+    "commissioningDate": "2024-01-15",
+    "lifecycleStatus": "Commissioned",
+    "firmwareVersion": "1.2.1",
+    "capabilities": ["ChargingProfileSupported", "CreditCardPaymentSupported"],
+    "parkingRestrictions": ["EV_ONLY"],
+    "maxPower": 75,
+    "efficiency": 96.0,
+    "powerFactor": 0.95,
+    "nominalVoltage": 480,
+    "authorizationsSupported": ["RFID", "CreditCard"],
+    "type": "DC",
+    "latitude": 37.7749,
+    "longitude": -122.4194
+  }
+}
+
+### Create Fleet under Customer
+# Replace {CUSTOMER_ASSET_ID} with actual customer asset ID
+POST {{baseUrl}}/assets
+Content-Type: application/json
+
+{
+  "categoryName": "fleet",
+  "name": "Delivery Fleet",
+  "parentAssetId": "{CUSTOMER_ASSET_ID}",
+  "data": {
+    "id": "FLEET-001",
+    "timezone": "America/Los_Angeles",
+    "primaryDepot": "DEPOT-001",
+    "primaryContactName": "Jane Doe",
+    "primaryContactPhone": "+1-555-2001",
+    "primaryContactEmail": "jane.doe@acme.com",
+    "secondaryContactName": "Bob Wilson",
+    "secondaryContactPhone": "+1-555-2002",
+    "secondaryContactEmail": "bob.wilson@acme.com",
+    "email": "fleet@acme.com",
+    "phoneNos": "+1-555-2000",
+    "city": "San Francisco",
+    "state": "CA",
+    "country": "USA",
+    "zipcode": "94105"
+  }
+}
+
+### Create Vehicle under Fleet
+# Replace {FLEET_ASSET_ID} with actual fleet asset ID
+POST {{baseUrl}}/assets
+Content-Type: application/json
+
+{
+  "categoryName": "vehicle",
+  "name": "Delivery Van 001",
+  "parentAssetId": "{FLEET_ASSET_ID}",
+  "data": {
+    "id": "VAN-001",
+    "vehicleType": "Commercial Van",
+    "homeDepotId": "DEPOT-001",
+    "telemetryVendor": "Geotab",
+    "vehicleVendorModel": "Ford E-Transit",
+    "vehicleProductionMonthYearDate": "2024-03",
+    "vehicleFirmwareVersion": "3.2.1",
+    "commissioningDate": "2024-04-01",
+    "consumptionFactor": 2.5,
+    "lifecycleStatus": "Active",
+    "odometerReading": 15432,
+    "evid": "1FTBW2CM8PKA12345",
+    "vin": "1FTBW2CM8PKA12345",
+    "licensePlate": "EV001CA",
+    "length": 6.0,
+    "capacity": 3500,
+    "make": "Ford",
+    "batteryCapacity": 68,
+    "balancingSoC": 80,
+    "balancingPower": 11,
+    "balancingDuration": 480,
+    "socketType": "CCS1",
+    "socketVariant": "DC",
+    "preConditioningEnabled": true,
+    "preConditioningType": "Battery",
+    "maxSoc": 100,
+    "maxPower": 115,
+    "maxCurrent": 150,
+    "primaryDepot": "DEPOT-001"
+  }
+}
+
+### Get Asset by ID
+# Replace {ASSET_ID} with actual asset ID
+GET {{baseUrl}}/assets/{ASSET_ID}
+
+### Get Asset Children
+# Replace {PARENT_ASSET_ID} with actual parent asset ID
+GET {{baseUrl}}/assets/{PARENT_ASSET_ID}/children
+
+### Get Asset Path to Root
+# Replace {ASSET_ID} with actual asset ID
+GET {{baseUrl}}/assets/{ASSET_ID}/path
+
+### Search Assets by Category
+GET {{baseUrl}}/assets/search?categoryName=customer&size=10
+
+### Search Assets by Name
+GET {{baseUrl}}/assets/search?name=ACME&size=10
+
+### Search Assets with Text Search
+GET {{baseUrl}}/assets/search?searchText=San Francisco&size=10
+
+### Search Assets by Parent
+# Replace {PARENT_ASSET_ID} with actual parent asset ID
+GET {{baseUrl}}/assets/search?parentAssetId={PARENT_ASSET_ID}&size=10
+
+### Get Hierarchy Statistics
+GET {{baseUrl}}/assets/statistics
+
+### Get Hierarchy Statistics for Specific Root
+# Replace {ROOT_ASSET_ID} with actual root asset ID
+GET {{baseUrl}}/assets/statistics?rootAssetId={ROOT_ASSET_ID}
+
+### Update Asset
+# Replace {ASSET_ID} with actual asset ID
+PUT {{baseUrl}}/assets/{ASSET_ID}
+Content-Type: application/json
+
+{
+  "name": "Updated Asset Name",
+  "data": {
+    "email": "updated.email@acme.com",
+    "description": "Updated description"
+  }
+}
+
+### Move Asset to New Parent
+# Replace {ASSET_ID} and {NEW_PARENT_ID} with actual IDs
+POST {{baseUrl}}/assets/{ASSET_ID}/move?newParentAssetId={NEW_PARENT_ID}
+
+### Get Asset Schemas
+GET {{baseUrl}}/schemas
+
+### Get Schema by Type
+GET {{baseUrl}}/schemas/customer
+
+### Check Schema Existence
+GET {{baseUrl}}/schemas/customer/exists
+
+### Soft Delete Asset (only works for assets without children)
+# Replace {ASSET_ID} with actual asset ID (try with EVSE or Vehicle)
+DELETE {{baseUrl}}/assets/{ASSET_ID}
+
+### Test Error Cases
+
+### Try to create invalid hierarchy (Depot without parent)
+POST {{baseUrl}}/assets
+Content-Type: application/json
+
+{
+  "categoryName": "depot",
+  "name": "Invalid Depot",
+  "data": {
+    "id": "INVALID-001"
+  }
+}
+
+### Try to create asset with invalid category
+POST {{baseUrl}}/assets
+Content-Type: application/json
+
+{
+  "categoryName": "invalid-category",
+  "name": "Invalid Asset",
+  "data": {
+    "id": "INVALID-002"
+  }
+}
+
+### Try to delete asset with children (should fail)
+# Replace {CUSTOMER_ASSET_ID} with actual customer asset ID that has children
+DELETE {{baseUrl}}/assets/{CUSTOMER_ASSET_ID}
+
+### Try to get non-existent asset
+GET {{baseUrl}}/assets/non-existent-id

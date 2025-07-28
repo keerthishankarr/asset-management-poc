@@ -1,0 +1,156 @@
+spring:
+  application:
+    name: asset-management-service
+  
+  profiles:
+    active: development
+  
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/amsdb
+      auto-index-creation: true
+  
+  # Temporarily disable security for development
+  # security:
+  #   oauth2:
+  #     resourceserver:
+  #       jwt:
+  #         issuer-uri: http://localhost:8080/auth/realms/asset-management
+  
+  cache:
+    type: none
+    # Disabled Redis caching for development - uncomment below if Redis is available
+    # type: redis
+    # redis:
+    #   host: localhost
+    #   port: 6379
+    #   timeout: 2000ms
+  
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+
+server:
+  port: 8080
+  servlet:
+    context-path: /
+  compression:
+    enabled: true
+    mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,loggers
+  endpoint:
+    health:
+      show-details: always
+      show-components: always
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      percentiles:
+        http.server.requests: 0.50, 0.90, 0.95, 0.99
+
+logging:
+  level:
+    com.siemens.asset: DEBUG
+    org.springframework.data.mongodb: DEBUG
+    org.springframework.security: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/asset-management.log
+
+# API Documentation
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+
+# CORS Configuration
+app:
+  cors:
+    allowed-origins: 
+      - http://localhost:3000
+      - http://localhost:4200
+      - http://localhost:9000
+    allowed-methods: 
+      - GET
+      - POST
+      - PUT
+      - DELETE
+      - OPTIONS
+    allowed-headers: 
+      - "*"
+    exposed-headers:
+      - X-Total-Count
+      - Link
+    allow-credentials: true
+    max-age: 3600
+
+# Asset Configuration
+asset:
+  hierarchy:
+    max-depth: 6
+    allowed-relationships:
+      customer: []
+      depot: [customer]
+      location: [depot]
+      chargepoint: [location]
+      evse: [chargepoint]
+      connector: [evse]
+      fleet: [customer]
+      vehicle: [fleet]
+      rfid: [vehicle]
+
+---
+spring:
+  config:
+    activate:
+      on-profile: development
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/amsdb
+  cache:
+    type: none
+    # redis:
+    #   host: localhost
+    #   port: 6379
+
+logging:
+  level:
+    root: INFO
+    com.siemens.asset: DEBUG
+
+---
+spring:
+  config:
+    activate:
+      on-profile: production
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/amsdb}
+  cache:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+
+logging:
+  level:
+    root: WARN
+    com.siemens.asset: INFO
+  file:
+    name: /var/logs/asset-management.log

@@ -1,0 +1,34 @@
+export interface MFEEvent {
+  type: string;
+  payload: any;
+  source: string;
+  timestamp: number;
+}
+
+export const EVENT_TYPES = {
+  // Asset events
+  ASSET_SELECTED: 'ASSET_SELECTED',
+  ASSET_CREATED: 'ASSET_CREATED',
+  ASSET_UPDATED: 'ASSET_UPDATED',
+  ASSET_DELETED: 'ASSET_DELETED',
+  ASSET_MOVED: 'ASSET_MOVED',
+  
+  // Hierarchy events
+  HIERARCHY_UPDATED: 'HIERARCHY_UPDATED',
+  HIERARCHY_EXPANDED: 'HIERARCHY_EXPANDED',
+  HIERARCHY_COLLAPSED: 'HIERARCHY_COLLAPSED',
+  
+  // Navigation events
+  NAVIGATION_CHANGED: 'NAVIGATION_CHANGED',
+  
+  // MFE lifecycle events
+  ASSET_MFE_INITIALIZED: 'ASSET_MFE_INITIALIZED',
+  ASSET_MFE_DESTROYED: 'ASSET_MFE_DESTROYED',
+  
+  // UI events
+  LOADING_STATE_CHANGED: 'LOADING_STATE_CHANGED',
+  ERROR_OCCURRED: 'ERROR_OCCURRED',
+  SUCCESS_MESSAGE: 'SUCCESS_MESSAGE'
+} as const;
+
+export type EventType = typeof EVENT_TYPES[keyof typeof EVENT_TYPES];

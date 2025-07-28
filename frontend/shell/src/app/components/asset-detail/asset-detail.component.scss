@@ -506,3 +506,97 @@
   margin-bottom: 4px;
   display: inline-block;
 }
+
+// Delete button styling for asset detail page
+.delete-controls {
+  margin-left: 12px;
+  
+  .delete-button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 6px;
+    transition: all 0.2s;
+    
+    i {
+      font-size: 16px;
+    }
+    
+    &:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 2px 4px rgba(255, 77, 79, 0.2);
+    }
+    
+    &:active:not(:disabled) {
+      transform: translateY(0);
+    }
+    
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+  }
+}
+
+// Edit controls styling adjustment
+.edit-controls {
+  .edit-button, .edit-actions button {
+    border-radius: 6px;
+    transition: all 0.2s;
+    
+    &:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    
+    &:active:not(:disabled) {
+      transform: translateY(0);
+    }
+  }
+}
+
+// Child actions styling
+.child-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: flex-start;
+  
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 8px;
+    border-radius: 4px;
+    transition: all 0.2s;
+    
+    &:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+    
+    &:active:not(:disabled) {
+      transform: translateY(0);
+    }
+    
+    i {
+      font-size: 14px;
+    }
+    
+    // Delete button in child table
+    &[nzDanger] {
+      color: #ff4d4f;
+      
+      &:hover:not(:disabled) {
+        background: #fff2f0;
+        border-color: #ff7875;
+        color: #ff7875;
+      }
+      
+      &:active:not(:disabled) {
+        background: #ffccc7;
+        border-color: #ff4d4f;
+        color: #ff4d4f;
+      }
+    }
+  }
+}

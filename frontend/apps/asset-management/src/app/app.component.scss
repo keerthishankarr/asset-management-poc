@@ -1,0 +1,119 @@
+.asset-management-container {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #f0f2f5;
+}
+
+.page-header {
+  background: #fff;
+  padding: 16px 24px;
+  border-bottom: 1px solid #e8e8e8;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.breadcrumb {
+  margin-bottom: 8px;
+  
+  ::ng-deep .ant-breadcrumb-link {
+    color: #8c8c8c;
+    
+    &.clickable {
+      cursor: pointer;
+      
+      &:hover {
+        color: #1890ff;
+      }
+    }
+  }
+}
+
+.page-title {
+  h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 600;
+    color: #262626;
+  }
+  
+  .subtitle {
+    margin: 4px 0 0 0;
+    font-size: 14px;
+    color: #8c8c8c;
+  }
+}
+
+.navigation-tabs {
+  background: #fff;
+  padding: 12px 24px;
+  border-bottom: 1px solid #e8e8e8;
+  
+  ::ng-deep .ant-btn-group {
+    .ant-btn {
+      height: 36px;
+      border-radius: 6px;
+      font-weight: 500;
+      
+      &:first-child {
+        border-top-left-radius: 6px;
+        border-bottom-left-radius: 6px;
+      }
+      
+      &:last-child {
+        border-top-right-radius: 6px;
+        border-bottom-right-radius: 6px;
+      }
+      
+      .anticon {
+        margin-right: 6px;
+      }
+    }
+  }
+}
+
+.content-area {
+  flex: 1;
+  padding: 24px;
+  overflow: auto;
+  
+  // Ensure content fills available space
+  ::ng-deep {
+    > * {
+      height: 100%;
+    }
+  }
+}
+
+// Responsive design
+@media (max-width: 768px) {
+  .page-header {
+    padding: 12px 16px;
+  }
+  
+  .page-title h1 {
+    font-size: 20px;
+  }
+  
+  .navigation-tabs {
+    padding: 8px 16px;
+    
+    ::ng-deep .ant-btn-group {
+      display: flex;
+      width: 100%;
+      
+      .ant-btn {
+        flex: 1;
+        font-size: 12px;
+        height: 32px;
+        
+        .anticon {
+          margin-right: 4px;
+        }
+      }
+    }
+  }
+  
+  .content-area {
+    padding: 16px;
+  }
+}

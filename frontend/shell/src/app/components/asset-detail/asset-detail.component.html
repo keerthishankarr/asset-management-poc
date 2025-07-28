@@ -40,6 +40,13 @@
               </button>
             </div>
           </div>
+          
+          <!-- Delete Button -->
+          <div *ngIf="!isEditMode" class="delete-controls">
+            <button nz-button nzType="default" nzDanger (click)="deleteAsset()" [disabled]="saving" class="delete-button">
+              <i nz-icon nzType="delete"></i> Delete {{ asset.categoryName }}
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -2238,11 +2245,18 @@
               {{ formatDate(child.createdOn) | slice:0:10 }}
             </td>
             <td>
-              <button nz-button nzType="link" nzSize="small" 
-                      (click)="navigateToAsset(child.assetId)"
-                      [title]="'View asset details'">
-                <i nz-icon nzType="eye"></i> View
-              </button>
+              <div class="child-actions">
+                <button nz-button nzType="link" nzSize="small" 
+                        (click)="navigateToAsset(child.assetId)"
+                        [title]="'View asset details'">
+                  <i nz-icon nzType="eye"></i> View
+                </button>
+                <button nz-button nzType="text" nzSize="small" nzDanger
+                        (click)="deleteChildAsset(child)"
+                        [title]="'Delete asset'">
+                  <i nz-icon nzType="delete"></i>
+                </button>
+              </div>
             </td>
           </tr>
         </tbody>
