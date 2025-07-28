@@ -192,6 +192,52 @@ export class AssetDetailComponent implements OnInit {
   editingConnectorIndex: number = -1;
   isEditingConnector = false;
 
+  // Vehicle-specific options
+  vehicleTypeOptions = [
+    { label: 'Transit Bus', value: 'Transit Bus' },
+    { label: 'School Bus', value: 'School Bus' },
+    { label: 'Truck', value: 'Truck' },
+    { label: 'Last Mile Delivery', value: 'Last Mile Delivery' },
+    { label: 'Cars', value: 'Cars' },
+    { label: 'Other', value: 'Other' }
+  ];
+
+  telematicsProviderOptions = [
+    { label: 'Geotab', value: 'Geotab' },
+    { label: 'Samsara', value: 'Samsara' },
+    { label: 'OEM', value: 'OEM' }
+  ];
+
+  lifecycleStatusOptions = [
+    { label: 'Commissioned', value: 'Commissioned' },
+    { label: 'Decommissioned', value: 'Decommissioned' }
+  ];
+
+  socketTypeOptions = [
+    { label: 'AC', value: 'AC' },
+    { label: 'DC', value: 'DC' }
+  ];
+
+  preconditioningOptions = [
+    { label: 'Enabled', value: true },
+    { label: 'Disabled', value: false }
+  ];
+
+  preconditioningTypeOptions = [
+    { label: 'Static', value: 'Static' },
+    { label: 'Dynamic', value: 'Dynamic' }
+  ];
+
+  yesNoOptions = [
+    { label: 'Yes', value: true },
+    { label: 'No', value: false }
+  ];
+
+  // Fleets for Vehicle edit (hierarchy validation)
+  fleets: Asset[] = [];
+  allFleets: Asset[] = [];
+  availableFleets: Asset[] = [];
+
   constructor(
     private route: ActivatedRoute,
     private router: Router,
@@ -206,6 +252,7 @@ export class AssetDetailComponent implements OnInit {
     this.loadDepots(); // Load depots for Location edit
     this.loadLocations(); // Load locations for Chargepoint edit
     this.loadChargepoints(); // Load chargepoints for EVSE edit
+    this.loadFleets(); // Load fleets for Vehicle edit
     this.loadAsset();
   }
 
@@ -378,6 +425,103 @@ export class AssetDetailComponent implements OnInit {
           this.allChargepoints = [];
         }
       });
+  }
+
+  // Load all fleets for Vehicle edit
+  loadFleets(): void {
+    this.assetService.getAssets(0, 2000)
+      .subscribe({
+        next: (response) => {
+          const allAssets = response.content || [];
+          this.allFleets = allAssets.filter(asset => asset.categoryName === 'Fleet');
+          console.log('All fleets loaded for Vehicle edit:', {
+            totalAssets: allAssets.length,
+            totalFleets: this.allFleets.length,
+            fleetsByCustomer: this.getFleetsByCustomerDebug()
+          });
+          
+          // Warning if we're at the limit
+          if (allAssets.length >= 2000) {
+            console.warn('Vehicle edit: Fleet loading reached the 2000 asset limit. Some fleets may not be loaded. Consider implementing dedicated Fleet API.');
+          }
+        },
+        error: (error) => {
+          console.error('Error loading fleets for Vehicle edit:', error);
+          this.allFleets = [];
+        }
+      });
+  }
+
+  // Debug helper to show fleet distribution by customer
+  private getFleetsByCustomerDebug(): { [key: string]: number } {
+    const distribution: { [key: string]: number } = {};
+    this.allFleets.forEach(fleet => {
+      const customerId = fleet.parentAssetId || 'No Parent';
+      const customerName = this.customers.find(c => c.assetId === fleet.parentAssetId)?.name || customerId;
+      distribution[customerName] = (distribution[customerName] || 0) + 1;
+    });
+    return distribution;
+  }
+
+  // Handle Vehicle customer change for hierarchy validation
+  onVehicleCustomerChange(customerId: string): void {
+    if (this.editingAsset && customerId) {
+      this.editingAsset.data.selectedCustomerId = customerId;
+      this.editingAsset.parentAssetId = ''; // Reset fleet selection
+      
+      // Find customer name for debugging
+      const customerName = this.customers.find(c => c.assetId === customerId)?.name || 'Unknown';
+      
+      // Filter fleets by selected customer
+      this.availableFleets = this.allFleets.filter(fleet => 
+        fleet.parentAssetId === customerId
+      );
+      
+      console.log('Vehicle customer changed to:', {
+        customerId: customerId,
+        customerName: customerName,
+        totalFleets: this.allFleets.length,
+        availableFleets: this.availableFleets.length,
+        fleetNames: this.availableFleets.map(f => f.name)
+      });
+      
+      // If no fleets found for this customer, provide additional debugging
+      if (this.availableFleets.length === 0) {
+        console.warn(`No fleets found for customer "${customerName}" (${customerId}). Checking all fleets for debugging:`, {
+          allFleets: this.allFleets.map(f => ({
+            name: f.name,
+            assetId: f.assetId,
+            parentAssetId: f.parentAssetId,
+            parentName: this.customers.find(c => c.assetId === f.parentAssetId)?.name || 'Unknown Customer'
+          }))
+        });
+      }
+    } else {
+      this.availableFleets = [];
+    }
+  }
+
+  // Handle Vehicle fleet change for hierarchy validation
+  onVehicleFleetChange(fleetId: string): void {
+    if (this.editingAsset && fleetId) {
+      // Update the parent asset ID to the selected fleet
+      this.editingAsset.parentAssetId = fleetId;
+      console.log('Vehicle fleet changed to:', fleetId);
+    }
+  }
+
+  // Get customer name for Vehicle display
+  getVehicleCustomerName(): string {
+    if (this.asset?.parentAssetId) {
+      // Find the fleet first
+      const fleet = this.allFleets.find(f => f.assetId === this.asset?.parentAssetId);
+      if (fleet && fleet.parentAssetId) {
+        // Find the customer based on fleet's parent
+        const customer = this.customers.find(c => c.assetId === fleet.parentAssetId);
+        return customer ? customer.name : 'Unknown Customer';
+      }
+    }
+    return 'N/A';
   }
 
   // Filter locations based on selected depot for Chargepoint edit
@@ -805,7 +949,7 @@ export class AssetDetailComponent implements OnInit {
 
   // Edit mode methods
   enableEditMode(): void {
-    if (this.asset && (this.asset.categoryName === 'Customer' || this.asset.categoryName === 'Depot' || this.asset.categoryName === 'Location' || this.asset.categoryName === 'Chargepoint' || this.asset.categoryName === 'EVSE' || this.asset.categoryName === 'Fleet')) {
+    if (this.asset && (this.asset.categoryName === 'Customer' || this.asset.categoryName === 'Depot' || this.asset.categoryName === 'Location' || this.asset.categoryName === 'Chargepoint' || this.asset.categoryName === 'EVSE' || this.asset.categoryName === 'Fleet' || this.asset.categoryName === 'Vehicle')) {
       this.isEditMode = true;
       // Create a deep copy of the asset for editing
       this.editingAsset = JSON.parse(JSON.stringify(this.asset));
@@ -877,6 +1021,13 @@ export class AssetDetailComponent implements OnInit {
         if (!this.editingAsset!.data.phoneNos) {
           this.editingAsset!.data.phoneNos = [];
         }
+      }
+      
+      // For Vehicle assets, initialize fleet hierarchy and handle date conversions
+      if (this.asset.categoryName === 'Vehicle') {
+        this.initializeVehicleHierarchy();
+        // Handle vehicle-specific date conversions
+        this.convertVehicleDates();
       }
     }
   }
@@ -1013,6 +1164,82 @@ export class AssetDetailComponent implements OnInit {
     }
   }
 
+  // Initialize customer-fleet hierarchy for Vehicle edit
+  initializeVehicleHierarchy(): void {
+    if (this.editingAsset?.parentAssetId) {
+      // Vehicle is a child of Fleet, so parentAssetId is the fleet ID
+      const currentFleet = this.allFleets.find(fleet => fleet.assetId === this.editingAsset!.parentAssetId);
+      if (currentFleet && currentFleet.parentAssetId) {
+        // Set the customer ID (fleet's parent)
+        this.editingAsset.data.selectedCustomerId = currentFleet.parentAssetId;
+        
+        // Filter fleets based on the customer
+        this.availableFleets = this.allFleets.filter(fleet => 
+          fleet.parentAssetId === currentFleet.parentAssetId
+        );
+        
+        console.log('Vehicle hierarchy initialized:', {
+          customer: currentFleet.parentAssetId,
+          customerName: this.customers.find(c => c.assetId === currentFleet.parentAssetId)?.name,
+          fleet: this.editingAsset.parentAssetId,
+          fleetName: currentFleet.name,
+          allFleets: this.allFleets.length,
+          availableFleets: this.availableFleets.length,
+          availableFleetNames: this.availableFleets.map(f => f.name)
+        });
+      } else {
+        // If no parent fleet is found, enable all fleets for selection
+        console.log('No parentAssetId found for Vehicle, enabling all fleets');
+        this.availableFleets = [...this.allFleets];
+      }
+    } else {
+      // If no parent is set, make sure we still have access to all fleets for selection
+      console.log('No parentAssetId found for Vehicle, enabling all fleets');
+      this.availableFleets = [...this.allFleets];
+    }
+  }
+
+  // Convert Vehicle date fields from string to Date objects for date pickers
+  convertVehicleDates(): void {
+    if (this.editingAsset?.data) {
+      // Handle vehicleProductionMonthYearDate
+      const productionDate = this.editingAsset.data.vehicleProductionMonthYearDate;
+      if (productionDate && typeof productionDate === 'string') {
+        try {
+          const parsedDate = new Date(productionDate);
+          if (!isNaN(parsedDate.getTime())) {
+            this.editingAsset.data.vehicleProductionMonthYearDate = parsedDate;
+            console.log('Converted vehicle production date:', productionDate, 'to', this.editingAsset.data.vehicleProductionMonthYearDate);
+          } else {
+            console.warn('Invalid vehicle production date format:', productionDate);
+            this.editingAsset.data.vehicleProductionMonthYearDate = null;
+          }
+        } catch (error) {
+          console.error('Error converting vehicle production date:', error);
+          this.editingAsset.data.vehicleProductionMonthYearDate = null;
+        }
+      }
+
+      // Handle commissioningDate
+      const commissioningDate = this.editingAsset.data.commissioningDate;
+      if (commissioningDate && typeof commissioningDate === 'string') {
+        try {
+          const parsedDate = new Date(commissioningDate);
+          if (!isNaN(parsedDate.getTime())) {
+            this.editingAsset.data.commissioningDate = parsedDate;
+            console.log('Converted vehicle commissioning date:', commissioningDate, 'to', this.editingAsset.data.commissioningDate);
+          } else {
+            console.warn('Invalid vehicle commissioning date format:', commissioningDate);
+            this.editingAsset.data.commissioningDate = null;
+          }
+        } catch (error) {
+          console.error('Error converting vehicle commissioning date:', error);
+          this.editingAsset.data.commissioningDate = null;
+        }
+      }
+    }
+  }
+
   cancelEdit(): void {
     this.isEditMode = false;
     this.editingAsset = null;
@@ -1043,6 +1270,33 @@ export class AssetDetailComponent implements OnInit {
       
       if (!this.editingAsset.data.selectedCustomerId) {
         errors.push('Customer selection is required');
+      }
+      
+      if (errors.length > 0) {
+        alert('Please fix the following errors before saving:\n' + errors.join('\n'));
+        return;
+      }
+    }
+    
+    // Validate Vehicle-specific fields before saving
+    if (this.asset.categoryName === 'Vehicle') {
+      const errors: string[] = [];
+      
+      // Validate required fields
+      if (!this.editingAsset.name || this.editingAsset.name.trim() === '') {
+        errors.push('Vehicle name is required');
+      }
+      if (!this.editingAsset.data.vin || this.editingAsset.data.vin.trim() === '') {
+        errors.push('VIN is required');
+      }
+      if (!this.editingAsset.data.licensePlate || this.editingAsset.data.licensePlate.trim() === '') {
+        errors.push('License Plate is required');
+      }
+      if (!this.editingAsset.data.selectedCustomerId) {
+        errors.push('Customer selection is required');
+      }
+      if (!this.editingAsset.parentAssetId) {
+        errors.push('Fleet selection is required');
       }
       
       if (errors.length > 0) {
@@ -1084,6 +1338,27 @@ export class AssetDetailComponent implements OnInit {
       }
     }
     
+    // For Vehicle assets, convert Date objects back to string format for API
+    if (this.asset.categoryName === 'Vehicle') {
+      // Handle vehicleProductionMonthYearDate
+      const productionDate = this.editingAsset!.data.vehicleProductionMonthYearDate;
+      if (productionDate instanceof Date && !isNaN(productionDate.getTime())) {
+        assetToSave.data.vehicleProductionMonthYearDate = productionDate.toISOString().split('T')[0];
+        console.log('Converted vehicle production date for saving:', assetToSave.data.vehicleProductionMonthYearDate);
+      } else if (productionDate === null || productionDate === undefined) {
+        assetToSave.data.vehicleProductionMonthYearDate = null;
+      }
+
+      // Handle commissioningDate
+      const commissioningDate = this.editingAsset!.data.commissioningDate;
+      if (commissioningDate instanceof Date && !isNaN(commissioningDate.getTime())) {
+        assetToSave.data.commissioningDate = commissioningDate.toISOString().split('T')[0];
+        console.log('Converted vehicle commissioning date for saving:', assetToSave.data.commissioningDate);
+      } else if (commissioningDate === null || commissioningDate === undefined) {
+        assetToSave.data.commissioningDate = null;
+      }
+    }
+    
     this.assetService.updateAsset(assetToSave.assetId, assetToSave)
       .subscribe({
         next: (updatedAsset: Asset) => {
@@ -1110,7 +1385,7 @@ export class AssetDetailComponent implements OnInit {
   }
   
   isEditableAsset(): boolean {
-    return this.asset?.categoryName === 'Customer' || this.asset?.categoryName === 'Depot' || this.asset?.categoryName === 'Location' || this.asset?.categoryName === 'Chargepoint' || this.asset?.categoryName === 'EVSE' || this.asset?.categoryName === 'Fleet';
+    return this.asset?.categoryName === 'Customer' || this.asset?.categoryName === 'Depot' || this.asset?.categoryName === 'Location' || this.asset?.categoryName === 'Chargepoint' || this.asset?.categoryName === 'EVSE' || this.asset?.categoryName === 'Fleet' || this.asset?.categoryName === 'Vehicle';
   }
   
   isLocationAsset(): boolean {

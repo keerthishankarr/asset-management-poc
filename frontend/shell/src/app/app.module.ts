@@ -44,6 +44,7 @@ import { CreateLocationComponent } from './components/create-location/create-loc
 import { CreateChargepointComponent } from './components/create-chargepoint/create-chargepoint.component';
 import { CreateEvseComponent } from './components/create-evse/create-evse.component';
 import { CreateFleetComponent } from './components/create-fleet/create-fleet.component';
+import { CreateVehicleComponent } from './components/create-vehicle/create-vehicle.component';
 import { AppRoutingModule } from './app-routing.module';
 
 // Icon imports
@@ -133,7 +134,8 @@ registerLocaleData(en);
     CreateLocationComponent,
     CreateChargepointComponent,
     CreateEvseComponent,
-    CreateFleetComponent
+    CreateFleetComponent,
+    CreateVehicleComponent
   ],
   imports: [
     BrowserModule,

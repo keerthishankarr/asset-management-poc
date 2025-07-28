@@ -342,6 +342,10 @@ export class AssetListComponent implements OnInit {
     this.router.navigate(['/assets/create/fleet']);
   }
 
+  addVehicleAsset(): void {
+    this.router.navigate(['/assets/create/vehicle']);
+  }
+
   getCustomerNameById(customerId: string): string {
     const customer = this.customers.find(c => c.assetId === customerId);
     return customer ? customer.name : customerId;

@@ -1,0 +1,24 @@
+# Angular cache files
+.angular/
+frontend/shell/.angular/
+
+# Node modules
+node_modules/
+frontend/shell/node_modules/
+
+# Build outputs
+dist/
+build/
+
+# IDE files
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Test files and logs
+*.log
+*.png
+*.html

@@ -1,0 +1,97 @@
+.create-customer-container {
+  padding: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.page-header {
+  background: #fff;
+  border-radius: 8px;
+  padding: 24px;
+  margin-bottom: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.form-content {
+  background: #f5f5f5;
+  min-height: calc(100vh - 200px);
+  padding: 24px 0;
+}
+
+.form-cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.form-card {
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.form-row {
+  margin-bottom: 16px;
+}
+
+.form-row:last-child {
+  margin-bottom: 0;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 500;
+  color: #333;
+}
+
+.form-help {
+  display: block;
+  margin-top: 4px;
+  color: #666;
+  font-size: 12px;
+}
+
+input[nz-input],
+textarea[nz-input] {
+  width: 100%;
+}
+
+.text-muted {
+  color: #666;
+  font-size: 12px;
+}
+
+/* All cards are now single column, so no special styling needed */
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .form-cards {
+    gap: 16px;
+    padding: 0 16px;
+  }
+  
+  .create-customer-container {
+    padding: 16px;
+  }
+  
+  .page-header {
+    padding: 16px;
+  }
+  
+  .header-controls {
+    flex-direction: column;
+    gap: 16px;
+    align-items: stretch !important;
+  }
+  
+  .form-actions {
+    justify-content: stretch;
+    
+    button {
+      flex: 1;
+    }
+  }
+}

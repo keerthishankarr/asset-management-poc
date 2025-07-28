@@ -11,6 +11,7 @@ import { CreateLocationComponent } from './components/create-location/create-loc
 import { CreateChargepointComponent } from './components/create-chargepoint/create-chargepoint.component';
 import { CreateEvseComponent } from './components/create-evse/create-evse.component';
 import { CreateFleetComponent } from './components/create-fleet/create-fleet.component';
+import { CreateVehicleComponent } from './components/create-vehicle/create-vehicle.component';
 
 const routes: Routes = [
   { path: '', component: SimpleDemoComponent },
@@ -22,6 +23,7 @@ const routes: Routes = [
   { path: 'assets/create/chargepoint', component: CreateChargepointComponent },
   { path: 'assets/create/evse', component: CreateEvseComponent },
   { path: 'assets/create/fleet', component: CreateFleetComponent },
+  { path: 'assets/create/vehicle', component: CreateVehicleComponent },
   { path: 'assets/:id', component: AssetDetailComponent },
   { path: 'hierarchy', component: AssetHierarchyComponent },
   { path: 'dashboard', component: MfeHostComponent },

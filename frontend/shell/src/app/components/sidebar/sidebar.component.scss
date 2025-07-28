@@ -1,0 +1,144 @@
+.sidebar-container {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #001529;
+}
+
+.logo-section {
+  padding: 16px 24px;
+  border-bottom: 1px solid #1c2c3e;
+  background: #002140;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #fff;
+}
+
+.logo-icon {
+  font-size: 24px;
+  color: #1890ff;
+}
+
+.logo-text {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.sidebar-menu {
+  flex: 1;
+  border-right: none;
+  background: transparent;
+  
+  // Override default menu styles
+  ::ng-deep {
+    .ant-menu-item,
+    .ant-menu-submenu-title {
+      height: 48px;
+      line-height: 48px;
+      margin: 0;
+      border-radius: 0;
+      
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.08);
+      }
+    }
+    
+    .ant-menu-item-selected {
+      background-color: #1890ff !important;
+      
+      &::after {
+        display: none;
+      }
+    }
+    
+    .ant-menu-submenu-selected .ant-menu-submenu-title {
+      color: #1890ff;
+    }
+    
+    .ant-menu-submenu-arrow {
+      color: rgba(255, 255, 255, 0.65);
+    }
+    
+    .ant-menu-sub {
+      background: rgba(0, 0, 0, 0.2);
+      
+      .ant-menu-item {
+        height: 40px;
+        line-height: 40px;
+        padding-left: 64px !important;
+        
+        &:hover {
+          background-color: rgba(255, 255, 255, 0.05);
+        }
+        
+        &.ant-menu-item-selected {
+          background-color: rgba(24, 144, 255, 0.8) !important;
+        }
+      }
+    }
+  }
+}
+
+.menu-title {
+  margin-left: 8px;
+  font-size: 14px;
+}
+
+.sidebar-footer {
+  padding: 16px 24px;
+  border-top: 1px solid #1c2c3e;
+  background: #001529;
+}
+
+.version-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 12px;
+}
+
+.version-label {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.version-number {
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+// Collapsed state adjustments
+.sidebar-container.collapsed {
+  .logo-section {
+    padding: 16px 12px;
+  }
+  
+  .sidebar-menu {
+    ::ng-deep {
+      .ant-menu-item,
+      .ant-menu-submenu-title {
+        padding: 0 20px !important;
+      }
+    }
+  }
+}
+
+// Animation for menu item icons
+.sidebar-menu {
+  ::ng-deep {
+    .anticon {
+      transition: all 0.3s;
+      font-size: 16px;
+    }
+    
+    .ant-menu-item:hover .anticon,
+    .ant-menu-submenu-title:hover .anticon {
+      transform: scale(1.1);
+    }
+  }
+}
