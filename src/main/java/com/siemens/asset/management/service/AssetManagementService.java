@@ -239,7 +239,8 @@ public class AssetManagementService {
      */
     public Page<Asset> getAllAssetsWithoutFilter(Pageable pageable) {
         logger.debug("Getting all assets without filter: {}", pageable);
-        return assetRepository.findAll(pageable);
+        // Filter out deleted assets by default
+        return assetRepository.findByMetadataIsDeletedFalse(pageable);
     }
 
     /**

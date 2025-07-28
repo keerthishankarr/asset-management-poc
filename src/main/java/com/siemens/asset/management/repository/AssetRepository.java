@@ -105,4 +105,9 @@ public interface AssetRepository extends MongoRepository<Asset, String>, AssetRe
      * Find assets by operation type
      */
     List<Asset> findByMetadataOperationTypeAndMetadataIsDeletedFalse(String operationType);
+
+    /**
+     * Find all non-deleted assets with pagination
+     */
+    Page<Asset> findByMetadataIsDeletedFalse(Pageable pageable);
 }

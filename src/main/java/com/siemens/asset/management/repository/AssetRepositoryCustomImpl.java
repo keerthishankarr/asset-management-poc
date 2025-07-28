@@ -164,13 +164,14 @@ public class AssetRepositoryCustomImpl implements AssetRepositoryCustom {
 
     @Override
     public List<Asset> findAllDescendants(String parentAssetId, String categoryFilter) {
-        // Use a hybrid approach: get all assets and filter client-side
+        // Use a hybrid approach: get all non-deleted assets and filter client-side
         // This is similar to how the main API works and avoids MongoDB template issues
-        List<Asset> allAssets = mongoTemplate.findAll(Asset.class, "AdpAssets");
+        Query query = Query.query(Criteria.where("metadata.isDeleted").is(false));
+        List<Asset> allAssets = mongoTemplate.find(query, Asset.class, "AdpAssets");
         List<Asset> descendants = new ArrayList<>();
         Set<String> visited = new HashSet<>();
         
-        logger.debug("Loaded {} total assets for descendant filtering", allAssets.size());
+        logger.debug("Loaded {} total non-deleted assets for descendant filtering", allAssets.size());
         
         // Find all descendants recursively using client-side filtering
         findDescendantsFromAllAssets(parentAssetId, allAssets, descendants, visited, categoryFilter);
@@ -379,13 +380,14 @@ public class AssetRepositoryCustomImpl implements AssetRepositoryCustom {
         Criteria mongoCriteria = new Criteria();
         List<Criteria> andCriteria = new ArrayList<>();
 
-        // Skip isDeleted filtering since this field doesn't exist in current data
-        // Future: Re-enable if soft delete functionality is added
+        // Always filter out deleted assets by default unless explicitly searching for deleted assets
         if (criteria.getIsDeleted() != null && criteria.getIsDeleted()) {
-            // Only include this filter if explicitly looking for deleted assets
+            // Only include deleted assets if explicitly looking for them
             andCriteria.add(Criteria.where("metadata.isDeleted").is(true));
+        } else {
+            // Default: exclude deleted assets from all searches
+            andCriteria.add(Criteria.where("metadata.isDeleted").is(false));
         }
-        // For normal operations, don't filter by isDeleted since the field doesn't exist
 
         // Name search
         if (criteria.getName() != null && !criteria.getName().trim().isEmpty()) {
