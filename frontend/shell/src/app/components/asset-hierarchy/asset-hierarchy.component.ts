@@ -1,10 +1,10 @@
-import { Component, OnInit, ChangeDetectorRef, AfterViewInit, Input, OnDestroy } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, AfterViewInit, Input, OnDestroy, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { AssetService, Asset } from '../../services/asset.service';
 import { LayoutStateService } from '../../services/layout-state.service';
-import { NzTreeNodeOptions, NzFormatEmitEvent } from 'ng-zorro-antd/tree';
+import { NzTreeNodeOptions, NzFormatEmitEvent, NzTreeComponent } from 'ng-zorro-antd/tree';
 
 @Component({
   selector: 'app-asset-hierarchy',
@@ -13,6 +13,7 @@ import { NzTreeNodeOptions, NzFormatEmitEvent } from 'ng-zorro-antd/tree';
 })
 export class AssetHierarchyComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() isCollapsed: boolean = false;
+  @ViewChild('assetTree') assetTreeComponent!: NzTreeComponent;
   
   nodes: NzTreeNodeOptions[] = [];
   originalNodes: NzTreeNodeOptions[] = []; // Keep original nodes for search
@@ -520,9 +521,54 @@ export class AssetHierarchyComponent implements OnInit, AfterViewInit, OnDestroy
     // Deep copy the original nodes to preserve expanded states
     this.nodes = this.deepCopyNodes(this.originalNodes);
     
+    // Clear the tree component's visual selection state
+    if (this.assetTreeComponent) {
+      const treeNodes = this.assetTreeComponent.getTreeNodes();
+      treeNodes.forEach(node => {
+        node.isSelected = false;
+        this.clearNodeSelectionRecursively(node);
+      });
+    }
+    
     // Also clear the node filter to reset table filtering
     this.layoutStateService.setHierarchyNodeFilter(null);
     this.selectedNode = null;
+  }
+
+  clearTreeSelection(): void {
+    console.log('Clearing tree selection and asset table filter');
+    
+    // Clear the selected node
+    this.selectedNode = null;
+    
+    // Clear the tree component's visual selection state
+    if (this.assetTreeComponent) {
+      // Get all tree nodes and clear their selected state
+      const treeNodes = this.assetTreeComponent.getTreeNodes();
+      treeNodes.forEach(node => {
+        node.isSelected = false;
+        // Also clear selection for child nodes recursively
+        this.clearNodeSelectionRecursively(node);
+      });
+    }
+    
+    // Clear the asset table filter by setting hierarchy node filter to null
+    this.layoutStateService.setHierarchyNodeFilter(null);
+    
+    // Clear the selected asset highlighting
+    this.layoutStateService.setSelectedAsset(null);
+    
+    // Force change detection to update UI
+    this.cdr.detectChanges();
+  }
+
+  private clearNodeSelectionRecursively(node: any): void {
+    if (node.children && node.children.length > 0) {
+      node.children.forEach((child: any) => {
+        child.isSelected = false;
+        this.clearNodeSelectionRecursively(child);
+      });
+    }
   }
 
   private deepCopyNodes(nodes: NzTreeNodeOptions[]): NzTreeNodeOptions[] {

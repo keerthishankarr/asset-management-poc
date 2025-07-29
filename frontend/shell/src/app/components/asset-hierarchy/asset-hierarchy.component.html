@@ -35,6 +35,18 @@
             <i nz-icon [nzType]="allNodesExpanded ? 'minus-square' : 'plus-square'"></i>
             {{ allNodesExpanded ? 'Collapse All' : 'Expand All' }}
           </button>
+          <button 
+            nz-button 
+            nzType="primary" 
+            nzGhost
+            (click)="clearTreeSelection()"
+            *ngIf="selectedNode"
+            nz-tooltip="Clear selection to show all assets"
+            nzTooltipPlacement="bottom"
+          >
+            <i nz-icon nzType="close-circle"></i>
+            Clear Filter
+          </button>
         </div>
       </div>
     </nz-card>
@@ -49,6 +61,7 @@
         <!-- Scrollable Tree Container -->
         <div class="tree-scroll-container" *ngIf="!loading">
           <nz-tree
+            #assetTree
             [nzData]="nodes"
             [nzShowIcon]="true"
             [nzShowLine]="true"
