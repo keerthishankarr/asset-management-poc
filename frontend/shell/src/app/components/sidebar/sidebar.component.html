@@ -1,0 +1,67 @@
+<div class="sidebar-container">
+  <!-- Logo/Brand section -->
+  <div class="logo-section">
+    <div class="logo">
+      <span nz-icon nzType="thunderbolt" nzTheme="fill" class="logo-icon"></span>
+      <span class="logo-text" *ngIf="!isCollapsed">AMS</span>
+    </div>
+  </div>
+
+  <!-- Navigation menu -->
+  <nz-menu 
+    class="sidebar-menu"
+    nzMode="inline" 
+    nzTheme="dark"
+    [nzInlineCollapsed]="isCollapsed"
+    [nzSelectedKeys]="selectedKeys"
+    [nzOpenKeys]="openKeys"
+    (nzOpenChange)="onOpenChange($event)">
+    
+    <ng-container *ngFor="let item of menuItems">
+      <!-- Menu item without children -->
+      <li 
+        *ngIf="!item.children" 
+        nz-menu-item 
+        [nzKey]="item.key"
+        (click)="onMenuClick(item)">
+        <span nz-icon [nzType]="item.icon"></span>
+        <span class="menu-title">{{ item.title }}</span>
+      </li>
+
+      <!-- Menu item with children (submenu) -->
+      <li 
+        *ngIf="item.children" 
+        nz-submenu 
+        [nzKey]="item.key"
+        [nzTitle]="submenuTemplate"
+        [nzOpen]="openKeys.includes(item.key)">
+        
+        <!-- Submenu title template -->
+        <ng-template #submenuTemplate>
+          <span nz-icon [nzType]="item.icon"></span>
+          <span class="menu-title">{{ item.title }}</span>
+        </ng-template>
+
+        <!-- Submenu items -->
+        <ul>
+          <li 
+            *ngFor="let child of item.children" 
+            nz-menu-item 
+            [nzKey]="child.key"
+            (click)="onMenuClick(child)">
+            <span nz-icon [nzType]="child.icon"></span>
+            <span class="menu-title">{{ child.title }}</span>
+          </li>
+        </ul>
+      </li>
+    </ng-container>
+  </nz-menu>
+
+  <!-- Footer section -->
+  <div class="sidebar-footer" *ngIf="!isCollapsed">
+    <div class="version-info">
+      <span class="version-label">Version</span>
+      <span class="version-number">1.0.0</span>
+    </div>
+  </div>
+</div>

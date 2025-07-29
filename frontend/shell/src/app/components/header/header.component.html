@@ -1,0 +1,79 @@
+<div class="header-container">
+  <!-- Left side - Toggle and Title -->
+  <div class="header-left">
+    <button 
+      class="toggle-btn"
+      nz-button 
+      nzType="text" 
+      nzSize="large"
+      (click)="onToggleSidebar()">
+      <span nz-icon [nzType]="isCollapsed ? 'menu-unfold' : 'menu-fold'"></span>
+    </button>
+    
+    <div class="title-section">
+      <h1 class="app-title">Asset Management System</h1>
+      <span class="app-subtitle">EV Charging Infrastructure</span>
+    </div>
+  </div>
+
+  <!-- Right side - User menu and actions -->
+  <div class="header-right">
+    <!-- Search quick access -->
+    <button 
+      class="action-btn"
+      nz-button 
+      nzType="text" 
+      nzSize="large"
+      nz-tooltip
+      nzTooltipTitle="Quick Search">
+      <span nz-icon nzType="search"></span>
+    </button>
+
+    <!-- Notifications -->
+    <button 
+      class="action-btn"
+      nz-button 
+      nzType="text" 
+      nzSize="large"
+      nz-tooltip
+      nzTooltipTitle="Notifications">
+      <nz-badge [nzCount]="3">
+        <span nz-icon nzType="bell"></span>
+      </nz-badge>
+    </button>
+
+    <!-- User dropdown -->
+    <nz-dropdown [nzTrigger]="'click'" [nzPlacement]="'bottomRight'">
+      <div class="user-profile" nz-dropdown>
+        <nz-avatar 
+          nzSize="default" 
+          nzIcon="user"
+          class="user-avatar">
+        </nz-avatar>
+        <div class="user-info" *ngIf="!isCollapsed">
+          <span class="user-name">{{ currentUser.name }}</span>
+          <span class="user-role">{{ currentUser.role }}</span>
+        </div>
+        <span nz-icon nzType="down" class="dropdown-icon"></span>
+      </div>
+      
+      <nz-dropdown-menu #menu="nzDropdownMenu">
+        <ul nz-menu>
+          <li nz-menu-item (click)="onProfile()">
+            <span nz-icon nzType="user"></span>
+            Profile
+          </li>
+          <li nz-menu-item (click)="onSettings()">
+            <span nz-icon nzType="setting"></span>
+            Settings
+          </li>
+          <li nz-menu-divider></li>
+          <li nz-menu-item (click)="onLogout()">
+            <span nz-icon nzType="logout"></span>
+            Logout
+          </li>
+        </ul>
+      </nz-dropdown-menu>
+    </nz-dropdown>
+  </div>
+</div>

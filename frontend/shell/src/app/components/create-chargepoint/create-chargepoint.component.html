@@ -1,0 +1,293 @@
+<div class="create-chargepoint-container">
+  <div class="page-header">
+    <div class="header-content">
+      <div class="back-navigation">
+        <button nz-button nzType="link" (click)="onCancel()" class="back-btn">
+          <i nz-icon nzType="arrow-left"></i>
+          Back to Assets
+        </button>
+      </div>
+      <h1>Add Chargepoint</h1>
+      <p>Create a new chargepoint asset with location parent association</p>
+    </div>
+  </div>
+
+  <div class="form-content">
+    <form class="chargepoint-form">
+      
+      <!-- Summary Section -->
+      <nz-card nzTitle="Summary" class="form-section">
+        <div class="form-row">
+          <div class="form-field">
+            <label for="chargepointName" class="field-label required">Chargepoint Name</label>
+            <input 
+              id="chargepointName"
+              nz-input 
+              [(ngModel)]="chargepointName" 
+              name="chargepointName"
+              placeholder="Enter chargepoint name" 
+              class="form-input"
+            />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="customer" class="field-label required">Customer</label>
+            <nz-select 
+              id="customer"
+              [(ngModel)]="selectedCustomerId" 
+              name="selectedCustomerId"
+              placeholder="Select customer" 
+              class="form-input"
+              [nzLoading]="loadingCustomers"
+              nzAllowClear
+              (ngModelChange)="onCustomerChange($event)"
+            >
+              <nz-option 
+                *ngFor="let customer of customers" 
+                [nzValue]="customer.assetId" 
+                [nzLabel]="customer.name">
+              </nz-option>
+            </nz-select>
+            <div class="field-note">Select the customer that owns this chargepoint</div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="depot" class="field-label required">Depot</label>
+            <nz-select 
+              id="depot"
+              [(ngModel)]="selectedDepotId" 
+              name="selectedDepotId"
+              placeholder="Select depot" 
+              class="form-input"
+              [nzLoading]="loadingDepots"
+              [nzDisabled]="!selectedCustomerId"
+              nzAllowClear
+              (ngModelChange)="onDepotChange($event)"
+            >
+              <nz-option 
+                *ngFor="let depot of depots" 
+                [nzValue]="depot.assetId" 
+                [nzLabel]="depot.name">
+              </nz-option>
+            </nz-select>
+            <div class="field-note">Select the depot for this chargepoint</div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="location" class="field-label required">Location (Parent)</label>
+            <nz-select 
+              id="location"
+              [(ngModel)]="selectedLocationId" 
+              name="selectedLocationId"
+              placeholder="Select location" 
+              class="form-input"
+              [nzLoading]="loadingLocations"
+              [nzDisabled]="!selectedDepotId"
+              nzAllowClear
+            >
+              <nz-option 
+                *ngFor="let location of locations" 
+                [nzValue]="location.assetId" 
+                [nzLabel]="location.name">
+              </nz-option>
+            </nz-select>
+            <div class="field-note">This chargepoint will be created under the selected location</div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="testAsset" class="field-label">Test Asset</label>
+            <nz-select 
+              id="testAsset"
+              [(ngModel)]="isTestAsset" 
+              name="isTestAsset"
+              placeholder="Select test asset" 
+              class="form-input"
+            >
+              <nz-option 
+                *ngFor="let option of testAssetOptions" 
+                [nzValue]="option.value" 
+                [nzLabel]="option.label">
+              </nz-option>
+            </nz-select>
+          </div>
+        </div>
+      </nz-card>
+
+      <!-- Details Section -->
+      <nz-card nzTitle="Details" class="form-section">
+        <div class="form-row">
+          <div class="form-field">
+            <label for="manufacturer" class="field-label">Manufacturer</label>
+            <input 
+              id="manufacturer"
+              nz-input 
+              [(ngModel)]="manufacturer" 
+              name="manufacturer"
+              placeholder="Enter manufacturer" 
+              class="form-input"
+            />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="model" class="field-label">Model</label>
+            <input 
+              id="model"
+              nz-input 
+              [(ngModel)]="model" 
+              name="model"
+              placeholder="Enter model" 
+              class="form-input"
+            />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="type" class="field-label">Chargepoint Type</label>
+            <nz-select 
+              id="type"
+              [(ngModel)]="type" 
+              name="type"
+              placeholder="Select chargepoint type" 
+              class="form-input"
+              nzAllowClear
+            >
+              <nz-option 
+                *ngFor="let option of chargepointTypeOptions" 
+                [nzValue]="option.value" 
+                [nzLabel]="option.label">
+              </nz-option>
+            </nz-select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="OCPPURL" class="field-label">OCPP URL</label>
+            <input 
+              id="OCPPURL"
+              nz-input 
+              [(ngModel)]="OCPPURL" 
+              name="OCPPURL"
+              placeholder="Enter OCPP URL" 
+              class="form-input"
+            />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="status" class="field-label">Status</label>
+            <nz-select 
+              id="status"
+              [(ngModel)]="status" 
+              name="status"
+              placeholder="Select status" 
+              class="form-input"
+              nzAllowClear
+            >
+              <nz-option 
+                *ngFor="let option of chargepointStatusOptions" 
+                [nzValue]="option.value" 
+                [nzLabel]="option.label">
+              </nz-option>
+            </nz-select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="commissioningDate" class="field-label">Commissioning Date</label>
+            <nz-date-picker 
+              id="commissioningDate"
+              [(ngModel)]="commissioningDate" 
+              name="commissioningDate"
+              placeholder="Select commissioning date" 
+              nzFormat="yyyy-MM-dd"
+              nzAllowClear="true"
+              class="form-input"
+            ></nz-date-picker>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="latitude" class="field-label">Latitude</label>
+            <input 
+              id="latitude"
+              nz-input 
+              [(ngModel)]="latitude" 
+              name="latitude"
+              placeholder="Enter latitude" 
+              type="number"
+              step="any"
+              class="form-input"
+            />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="longitude" class="field-label">Longitude</label>
+            <input 
+              id="longitude"
+              nz-input 
+              [(ngModel)]="longitude" 
+              name="longitude"
+              placeholder="Enter longitude" 
+              type="number"
+              step="any"
+              class="form-input"
+            />
+          </div>
+        </div>
+      </nz-card>
+
+      <!-- Form Actions -->
+      <div class="form-actions">
+        <div class="action-buttons">
+          <button 
+            nz-button 
+            nzType="default" 
+            (click)="onCancel()"
+            class="cancel-btn"
+          >
+            <i nz-icon nzType="close"></i>
+            Cancel
+          </button>
+          <button 
+            nz-button 
+            nzType="primary" 
+            (click)="onSave()"
+            [disabled]="!isFormValid() || saving"
+            [nzLoading]="saving"
+            class="save-btn"
+          >
+            <i nz-icon nzType="save"></i>
+            Create Chargepoint
+          </button>
+        </div>
+        
+        <!-- Validation Messages -->
+        <div class="validation-messages" *ngIf="!isFormValid()">
+          <nz-alert 
+            nzType="warning" 
+            nzMessage="Please fill in all required fields"
+            nzDescription="Chargepoint name, customer, depot, and location selection are mandatory"
+            nzShowIcon>
+          </nz-alert>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>

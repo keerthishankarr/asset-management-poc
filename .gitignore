@@ -20,5 +20,17 @@ Thumbs.db
 
 # Test files and logs
 *.log
+# PNG files from tests and screenshots (but allow assets)
+frontend/shell/test-results/**/*.png
+frontend/shell/playwright-report/**/*.png
 *.png
-*.html
+# Test HTML files (but allow component templates and index.html)
+*-test.html
+test-*.html
+frontend/shell/collapsed-tree-test.html
+frontend/shell/clickable-name-test.html
+frontend/shell/header-layout-test.html
+frontend/shell/button-test.html
+frontend/shell/scroll-test.html
+# Playwright reports
+frontend/shell/playwright-report/

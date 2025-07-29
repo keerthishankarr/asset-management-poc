@@ -1,0 +1,617 @@
+<div class="create-evse-container">
+  <!-- Header -->
+  <div class="page-header">
+    <h1>Create New EVSE</h1>
+    <div class="header-actions">
+      <button nz-button nzType="default" (click)="onCancel()">
+        <i nz-icon nzType="close"></i>
+        Cancel
+      </button>
+      <button 
+        nz-button 
+        nzType="primary" 
+        [nzLoading]="saving"
+        [disabled]="!isFormValid()"
+        (click)="onSave()"
+      >
+        <i nz-icon nzType="save"></i>
+        Create EVSE
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Form -->
+  <div class="form-content">
+    <nz-card class="form-card">
+      <div class="form-section">
+        <h3>Basic Information</h3>
+        
+        <!-- EVSE Name -->
+        <nz-form-item>
+          <nz-form-label [nzSpan]="6" nzRequired>EVSE Name</nz-form-label>
+          <nz-form-control [nzSpan]="18">
+            <input 
+              nz-input 
+              placeholder="Enter EVSE name" 
+              [(ngModel)]="evseName"
+              [maxlength]="100"
+            />
+          </nz-form-control>
+        </nz-form-item>
+
+        <!-- Test Asset -->
+        <nz-form-item>
+          <nz-form-label [nzSpan]="6">Test Asset</nz-form-label>
+          <nz-form-control [nzSpan]="18">
+            <nz-select 
+              [(ngModel)]="isTestAsset" 
+              nzPlaceHolder="Select test asset status"
+              style="width: 100%"
+            >
+              <nz-option 
+                *ngFor="let option of testAssetOptions" 
+                [nzValue]="option.value" 
+                [nzLabel]="option.label"
+              ></nz-option>
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+      </div>
+
+      <!-- Parent Hierarchy Selection -->
+      <div class="form-section">
+        <h3>Parent Hierarchy <span class="required-indicator">*</span></h3>
+        
+        <!-- Customer Selection -->
+        <nz-form-item>
+          <nz-form-label [nzSpan]="6" nzRequired>Customer</nz-form-label>
+          <nz-form-control [nzSpan]="18">
+            <nz-select 
+              [(ngModel)]="selectedCustomerId"
+              (ngModelChange)="onCustomerChange($event)"
+              nzPlaceHolder="Select customer"
+              [nzLoading]="loadingCustomers"
+              nzAllowClear
+              nzShowSearch
+              style="width: 100%"
+            >
+              <nz-option 
+                *ngFor="let customer of customers" 
+                [nzValue]="customer.assetId" 
+                [nzLabel]="customer.name"
+              ></nz-option>
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+
+        <!-- Depot Selection -->
+        <nz-form-item>
+          <nz-form-label [nzSpan]="6" nzRequired>Depot</nz-form-label>
+          <nz-form-control [nzSpan]="18">
+            <nz-select 
+              [(ngModel)]="selectedDepotId"
+              (ngModelChange)="onDepotChange($event)"
+              nzPlaceHolder="Select depot"
+              [nzLoading]="loadingDepots"
+              [nzDisabled]="!selectedCustomerId"
+              nzAllowClear
+              nzShowSearch
+              style="width: 100%"
+            >
+              <nz-option 
+                *ngFor="let depot of depots" 
+                [nzValue]="depot.assetId" 
+                [nzLabel]="depot.name"
+              ></nz-option>
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+
+        <!-- Location Selection -->
+        <nz-form-item>
+          <nz-form-label [nzSpan]="6" nzRequired>Location</nz-form-label>
+          <nz-form-control [nzSpan]="18">
+            <nz-select 
+              [(ngModel)]="selectedLocationId"
+              (ngModelChange)="onLocationChange($event)"
+              nzPlaceHolder="Select location"
+              [nzLoading]="loadingLocations"
+              [nzDisabled]="!selectedDepotId"
+              nzAllowClear
+              nzShowSearch
+              style="width: 100%"
+            >
+              <nz-option 
+                *ngFor="let location of locations" 
+                [nzValue]="location.assetId" 
+                [nzLabel]="location.name"
+              ></nz-option>
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+
+        <!-- Chargepoint Selection -->
+        <nz-form-item>
+          <nz-form-label [nzSpan]="6" nzRequired>Chargepoint</nz-form-label>
+          <nz-form-control [nzSpan]="18">
+            <nz-select 
+              [(ngModel)]="selectedChargepointId"
+              nzPlaceHolder="Select chargepoint"
+              [nzLoading]="loadingChargepoints"
+              [nzDisabled]="!selectedLocationId"
+              nzAllowClear
+              nzShowSearch
+              style="width: 100%"
+            >
+              <nz-option 
+                *ngFor="let chargepoint of chargepoints" 
+                [nzValue]="chargepoint.assetId" 
+                [nzLabel]="chargepoint.name"
+              ></nz-option>
+            </nz-select>
+          </nz-form-control>
+        </nz-form-item>
+
+        <!-- Hierarchy Path Display -->
+        <div class="hierarchy-path" *ngIf="selectedCustomerId">
+          <h4>Selected Path:</h4>
+          <div class="path-display">
+            <nz-tag nzColor="blue">{{ getCustomerName(selectedCustomerId) }}</nz-tag>
+            <i nz-icon nzType="arrow-right" *ngIf="selectedDepotId"></i>
+            <nz-tag nzColor="green" *ngIf="selectedDepotId">{{ getDepotName(selectedDepotId) }}</nz-tag>
+            <i nz-icon nzType="arrow-right" *ngIf="selectedLocationId"></i>
+            <nz-tag nzColor="orange" *ngIf="selectedLocationId">{{ getLocationName(selectedLocationId) }}</nz-tag>
+            <i nz-icon nzType="arrow-right" *ngIf="selectedChargepointId"></i>
+            <nz-tag nzColor="purple" *ngIf="selectedChargepointId">{{ getChargepointName(selectedChargepointId) }}</nz-tag>
+          </div>
+        </div>
+      </div>
+
+      <!-- EVSE Details -->
+      <div class="form-section">
+        <h3>EVSE Details</h3>
+        
+        <div class="form-row">
+          <!-- Manufacturer -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Manufacturer</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <input 
+                nz-input 
+                placeholder="Enter manufacturer" 
+                [(ngModel)]="manufacturer"
+              />
+            </nz-form-control>
+          </nz-form-item>
+
+          <!-- Model -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Model</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <input 
+                nz-input 
+                placeholder="Enter model" 
+                [(ngModel)]="model"
+              />
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+
+        <div class="form-row">
+          <!-- Type -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Type</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <nz-select 
+                [(ngModel)]="type" 
+                nzPlaceHolder="Select EVSE type"
+                style="width: 100%"
+              >
+                <nz-option 
+                  *ngFor="let option of evseTypeOptions" 
+                  [nzValue]="option.value" 
+                  [nzLabel]="option.label"
+                ></nz-option>
+              </nz-select>
+            </nz-form-control>
+          </nz-form-item>
+
+          <!-- Status -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Status</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <nz-select 
+                [(ngModel)]="status" 
+                nzPlaceHolder="Select status"
+                style="width: 100%"
+              >
+                <nz-option 
+                  *ngFor="let option of evseStatusOptions" 
+                  [nzValue]="option.value" 
+                  [nzLabel]="option.label"
+                ></nz-option>
+              </nz-select>
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+
+        <!-- Commissioning Date -->
+        <nz-form-item>
+          <nz-form-label [nzSpan]="6">Commissioning Date</nz-form-label>
+          <nz-form-control [nzSpan]="18">
+            <nz-date-picker 
+              [(ngModel)]="commissioningDate"
+              nzPlaceHolder="Select commissioning date"
+              style="width: 100%"
+            ></nz-date-picker>
+          </nz-form-control>
+        </nz-form-item>
+      </div>
+
+      <!-- Technical Information -->
+      <div class="form-section">
+        <h3>Technical Information</h3>
+        
+        <div class="form-row">
+          <!-- Serial Number -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Serial Number</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <input 
+                nz-input 
+                placeholder="Enter serial number" 
+                [(ngModel)]="serialNo"
+              />
+            </nz-form-control>
+          </nz-form-item>
+
+          <!-- Firmware Version -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Firmware Version</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <input 
+                nz-input 
+                placeholder="Enter firmware version" 
+                [(ngModel)]="firmwareVersion"
+              />
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+
+        <div class="form-row">
+          <!-- Charger Location Type -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Charger Location Type</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <input 
+                nz-input 
+                placeholder="Enter location type" 
+                [(ngModel)]="charger_location_type"
+              />
+            </nz-form-control>
+          </nz-form-item>
+
+          <!-- LCFS FSE ID -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">LCFS FSE ID</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <input 
+                nz-input 
+                placeholder="Enter LCFS FSE ID" 
+                [(ngModel)]="LCFS_FSE_ID"
+              />
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+
+        <div class="form-row">
+          <!-- Phases -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Phases</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <nz-select 
+                [(ngModel)]="phases" 
+                nzPlaceHolder="Select phases"
+                style="width: 100%"
+              >
+                <nz-option 
+                  *ngFor="let option of phasesOptions" 
+                  [nzValue]="option.value" 
+                  [nzLabel]="option.label"
+                ></nz-option>
+              </nz-select>
+            </nz-form-control>
+          </nz-form-item>
+
+          <!-- Authorization State -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Authorization</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <nz-select 
+                [(ngModel)]="authorizationState" 
+                nzPlaceHolder="Select authorization"
+                style="width: 100%"
+              >
+                <nz-option 
+                  *ngFor="let option of authorizationOptions" 
+                  [nzValue]="option.value" 
+                  [nzLabel]="option.label"
+                ></nz-option>
+              </nz-select>
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+      </div>
+
+      <!-- Configuration Parameters -->
+      <div class="form-section">
+        <h3>Configuration Parameters</h3>
+        
+        <div class="form-row">
+          <!-- Number of EVSE -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Number of EVSE</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <nz-input-number 
+                [(ngModel)]="numberOfEVSE"
+                [nzMin]="1"
+                [nzMax]="100"
+                nzPlaceHolder="Enter number"
+                style="width: 100%"
+              ></nz-input-number>
+            </nz-form-control>
+          </nz-form-item>
+
+          <!-- Number of Power Blocks -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">No. of Power Blocks</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <nz-input-number 
+                [(ngModel)]="noOfPowerBlocks"
+                [nzMin]="1"
+                [nzMax]="100"
+                nzPlaceHolder="Enter number"
+                style="width: 100%"
+              ></nz-input-number>
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+
+        <div class="form-row">
+          <!-- Nominal Voltage -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Nominal Voltage (V)</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <nz-input-number 
+                [(ngModel)]="nominalVoltage"
+                [nzMin]="0"
+                [nzStep]="0.1"
+                nzPlaceHolder="Enter voltage"
+                style="width: 100%"
+              ></nz-input-number>
+            </nz-form-control>
+          </nz-form-item>
+
+          <!-- Nominal Current -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Nominal Current (A)</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <nz-input-number 
+                [(ngModel)]="nominalCurrent"
+                [nzMin]="0"
+                [nzStep]="0.1"
+                nzPlaceHolder="Enter current"
+                style="width: 100%"
+              ></nz-input-number>
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+
+        <div class="form-row">
+          <!-- Max Current -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Max Current (A)</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <nz-input-number 
+                [(ngModel)]="maxCurrent"
+                [nzMin]="0"
+                [nzStep]="0.1"
+                nzPlaceHolder="Enter max current"
+                style="width: 100%"
+              ></nz-input-number>
+            </nz-form-control>
+          </nz-form-item>
+
+          <!-- Efficiency -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Efficiency (%)</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <nz-input-number 
+                [(ngModel)]="efficiency"
+                [nzMin]="0"
+                [nzMax]="100"
+                [nzStep]="0.1"
+                nzPlaceHolder="Enter efficiency"
+                style="width: 100%"
+              ></nz-input-number>
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+
+        <div class="form-row">
+          <!-- Max Power -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Max Power (kW)</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <nz-input-number 
+                [(ngModel)]="maxPower"
+                [nzMin]="0"
+                [nzStep]="0.1"
+                nzPlaceHolder="Enter max power"
+                style="width: 100%"
+              ></nz-input-number>
+            </nz-form-control>
+          </nz-form-item>
+
+          <!-- Power Factor -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Power Factor</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <nz-input-number 
+                [(ngModel)]="powerFactor"
+                [nzMin]="0"
+                [nzMax]="1"
+                [nzStep]="0.01"
+                nzPlaceHolder="Enter power factor"
+                style="width: 100%"
+              ></nz-input-number>
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+
+        <div class="form-row">
+          <!-- Power Block Output -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Power Block Output (kW)</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <nz-input-number 
+                [(ngModel)]="powerBlockOutput"
+                [nzMin]="0"
+                [nzStep]="0.1"
+                nzPlaceHolder="Enter output"
+                style="width: 100%"
+              ></nz-input-number>
+            </nz-form-control>
+          </nz-form-item>
+
+          <!-- Charging Rate Unit -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Charging Rate Unit</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <nz-select 
+                [(ngModel)]="chargingRateUnit" 
+                nzPlaceHolder="Select unit"
+                style="width: 100%"
+              >
+                <nz-option 
+                  *ngFor="let option of chargingRateUnitOptions" 
+                  [nzValue]="option.value" 
+                  [nzLabel]="option.label"
+                ></nz-option>
+              </nz-select>
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+
+        <!-- Rated Power -->
+        <nz-form-item>
+          <nz-form-label [nzSpan]="6">Rated Power (kW)</nz-form-label>
+          <nz-form-control [nzSpan]="18">
+            <nz-input-number 
+              [(ngModel)]="ratedPowerKw"
+              [nzMin]="0"
+              [nzStep]="0.1"
+              nzPlaceHolder="Enter rated power"
+              style="width: 100%"
+            ></nz-input-number>
+          </nz-form-control>
+        </nz-form-item>
+      </div>
+
+      <!-- Input Parameters -->
+      <div class="form-section">
+        <h3>Input Parameters</h3>
+        
+        <div class="form-row">
+          <!-- Input Power Minimum -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Input Power Min (kW)</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <nz-input-number 
+                [(ngModel)]="inputPowerMinimum"
+                [nzMin]="0"
+                [nzStep]="0.1"
+                nzPlaceHolder="Enter min power"
+                style="width: 100%"
+              ></nz-input-number>
+            </nz-form-control>
+          </nz-form-item>
+
+          <!-- Input Power Maximum -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Input Power Max (kW)</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <nz-input-number 
+                [(ngModel)]="inputPowerMaximum"
+                [nzMin]="0"
+                [nzStep]="0.1"
+                nzPlaceHolder="Enter max power"
+                style="width: 100%"
+              ></nz-input-number>
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+
+        <div class="form-row">
+          <!-- Input Voltage Minimum -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Input Voltage Min (V)</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <nz-input-number 
+                [(ngModel)]="inputVoltageMinimum"
+                [nzMin]="0"
+                [nzStep]="0.1"
+                nzPlaceHolder="Enter min voltage"
+                style="width: 100%"
+              ></nz-input-number>
+            </nz-form-control>
+          </nz-form-item>
+
+          <!-- Input Voltage Maximum -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Input Voltage Max (V)</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <nz-input-number 
+                [(ngModel)]="inputVoltageMaximum"
+                [nzMin]="0"
+                [nzStep]="0.1"
+                nzPlaceHolder="Enter max voltage"
+                style="width: 100%"
+              ></nz-input-number>
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+
+        <div class="form-row">
+          <!-- Input Current Minimum -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Input Current Min (A)</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <nz-input-number 
+                [(ngModel)]="inputCurrentMinimum"
+                [nzMin]="0"
+                [nzStep]="0.1"
+                nzPlaceHolder="Enter min current"
+                style="width: 100%"
+              ></nz-input-number>
+            </nz-form-control>
+          </nz-form-item>
+
+          <!-- Input Current Maximum -->
+          <nz-form-item class="form-item-half">
+            <nz-form-label [nzSpan]="12">Input Current Max (A)</nz-form-label>
+            <nz-form-control [nzSpan]="12">
+              <nz-input-number 
+                [(ngModel)]="inputCurrentMaximum"
+                [nzMin]="0"
+                [nzStep]="0.1"
+                nzPlaceHolder="Enter max current"
+                style="width: 100%"
+              ></nz-input-number>
+            </nz-form-control>
+          </nz-form-item>
+        </div>
+      </div>
+    </nz-card>
+  </div>
+</div>

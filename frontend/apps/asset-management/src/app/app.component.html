@@ -1,0 +1,50 @@
+<div class="asset-management-container">
+  <!-- Header with breadcrumbs -->
+  <div class="page-header">
+    <nz-breadcrumb class="breadcrumb">
+      <nz-breadcrumb-item 
+        *ngFor="let crumb of breadcrumbs; let last = last"
+        [class.clickable]="crumb.route && !last"
+        (click)="onBreadcrumbClick(crumb.route)">
+        {{ crumb.name }}
+      </nz-breadcrumb-item>
+    </nz-breadcrumb>
+    
+    <div class="page-title">
+      <h1>{{ title }}</h1>
+      <p class="subtitle">Manage your EV charging infrastructure assets</p>
+    </div>
+  </div>
+
+  <!-- Navigation tabs -->
+  <div class="navigation-tabs">
+    <nz-button-group>
+      <button 
+        nz-button 
+        [nzType]="currentRoute.includes('/hierarchy') ? 'primary' : 'default'"
+        routerLink="/hierarchy">
+        <span nz-icon nzType="cluster"></span>
+        Hierarchy View
+      </button>
+      <button 
+        nz-button 
+        [nzType]="currentRoute.includes('/list') ? 'primary' : 'default'"
+        routerLink="/list">
+        <span nz-icon nzType="unordered-list"></span>
+        List View
+      </button>
+      <button 
+        nz-button 
+        [nzType]="currentRoute.includes('/create') ? 'primary' : 'default'"
+        routerLink="/create">
+        <span nz-icon nzType="plus"></span>
+        Create Asset
+      </button>
+    </nz-button-group>
+  </div>
+
+  <!-- Main content area -->
+  <div class="content-area">
+    <router-outlet></router-outlet>
+  </div>
+</div>

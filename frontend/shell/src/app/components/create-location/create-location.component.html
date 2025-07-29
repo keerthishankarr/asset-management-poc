@@ -1,0 +1,258 @@
+<div class="create-location-container">
+  <div class="page-header">
+    <div class="header-content">
+      <div class="back-navigation">
+        <button nz-button nzType="link" (click)="onCancel()" class="back-btn">
+          <i nz-icon nzType="arrow-left"></i>
+          Back to Assets
+        </button>
+      </div>
+      <h1>Add Location</h1>
+      <p>Create a new location asset with depot parent association</p>
+    </div>
+  </div>
+
+  <div class="form-content">
+    <form class="location-form">
+      
+      <!-- Summary Section -->
+      <nz-card nzTitle="Summary" class="form-section">
+        <div class="form-row">
+          <div class="form-field">
+            <label for="locationName" class="field-label required">Location Name</label>
+            <input 
+              id="locationName"
+              nz-input 
+              [(ngModel)]="locationName" 
+              name="locationName"
+              placeholder="Enter location name" 
+              class="form-input"
+            />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="customer" class="field-label required">Customer</label>
+            <nz-select 
+              id="customer"
+              [(ngModel)]="selectedCustomerId" 
+              name="selectedCustomerId"
+              placeholder="Select customer" 
+              class="form-input"
+              [nzLoading]="loadingCustomers"
+              nzAllowClear
+              (ngModelChange)="onCustomerChange($event)"
+            >
+              <nz-option 
+                *ngFor="let customer of customers" 
+                [nzValue]="customer.assetId" 
+                [nzLabel]="customer.name">
+              </nz-option>
+            </nz-select>
+            <div class="field-note">Select the customer that owns this location</div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="depot" class="field-label required">Depot (Parent)</label>
+            <nz-select 
+              id="depot"
+              [(ngModel)]="selectedDepotId" 
+              name="selectedDepotId"
+              placeholder="Select depot" 
+              class="form-input"
+              [nzLoading]="loadingDepots"
+              [nzDisabled]="!selectedCustomerId"
+              nzAllowClear
+            >
+              <nz-option 
+                *ngFor="let depot of depots" 
+                [nzValue]="depot.assetId" 
+                [nzLabel]="depot.name">
+              </nz-option>
+            </nz-select>
+            <div class="field-note">This location will be created under the selected depot</div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="testAsset" class="field-label">Test Asset</label>
+            <nz-select 
+              id="testAsset"
+              [(ngModel)]="isTestAsset" 
+              name="isTestAsset"
+              placeholder="Select test asset" 
+              class="form-input"
+            >
+              <nz-option 
+                *ngFor="let option of testAssetOptions" 
+                [nzValue]="option.value" 
+                [nzLabel]="option.label">
+              </nz-option>
+            </nz-select>
+          </div>
+        </div>
+      </nz-card>
+
+      <!-- Address Section -->
+      <nz-card nzTitle="Address" class="form-section">
+        <div class="form-row">
+          <div class="form-field">
+            <label for="address" class="field-label">Address</label>
+            <input 
+              id="address"
+              nz-input 
+              [(ngModel)]="address" 
+              name="address"
+              placeholder="Enter address" 
+              class="form-input"
+            />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="city" class="field-label">City</label>
+            <input 
+              id="city"
+              nz-input 
+              [(ngModel)]="city" 
+              name="city"
+              placeholder="Enter city" 
+              class="form-input"
+            />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="country" class="field-label">Country</label>
+            <nz-select 
+              id="country"
+              [(ngModel)]="country" 
+              name="country"
+              placeholder="Select country" 
+              class="form-input"
+              (ngModelChange)="onCountryChange($event)"
+              nzAllowClear
+            >
+              <nz-option 
+                *ngFor="let option of countryOptions" 
+                [nzValue]="option.value" 
+                [nzLabel]="option.label">
+              </nz-option>
+            </nz-select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="state" class="field-label">State</label>
+            <nz-select 
+              id="state"
+              [(ngModel)]="state" 
+              name="state"
+              placeholder="Select state" 
+              class="form-input"
+              [nzDisabled]="availableStates.length === 0"
+              nzAllowClear
+            >
+              <nz-option 
+                *ngFor="let option of availableStates" 
+                [nzValue]="option.value" 
+                [nzLabel]="option.label">
+              </nz-option>
+            </nz-select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="zipcode" class="field-label">Zipcode</label>
+            <input 
+              id="zipcode"
+              nz-input 
+              [(ngModel)]="zipcode" 
+              name="zipcode"
+              placeholder="Enter zipcode" 
+              class="form-input"
+            />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="phoneNumber" class="field-label">Phone Number</label>
+            <input 
+              id="phoneNumber"
+              nz-input 
+              [(ngModel)]="phoneNumber" 
+              name="phoneNumber"
+              placeholder="Phone number (with country code)" 
+              class="form-input"
+            />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="timezone" class="field-label">Timezone</label>
+            <nz-select 
+              id="timezone"
+              [(ngModel)]="timezone" 
+              name="timezone"
+              placeholder="Select timezone" 
+              class="form-input"
+              nzAllowClear
+            >
+              <nz-option 
+                *ngFor="let option of timezoneOptions" 
+                [nzValue]="option.value" 
+                [nzLabel]="option.label">
+              </nz-option>
+            </nz-select>
+          </div>
+        </div>
+      </nz-card>
+
+      <!-- Form Actions -->
+      <div class="form-actions">
+        <div class="action-buttons">
+          <button 
+            nz-button 
+            nzType="default" 
+            (click)="onCancel()"
+            class="cancel-btn"
+          >
+            <i nz-icon nzType="close"></i>
+            Cancel
+          </button>
+          <button 
+            nz-button 
+            nzType="primary" 
+            (click)="onSave()"
+            [disabled]="!isFormValid() || saving"
+            [nzLoading]="saving"
+            class="save-btn"
+          >
+            <i nz-icon nzType="save"></i>
+            Create Location
+          </button>
+        </div>
+        
+        <!-- Validation Messages -->
+        <div class="validation-messages" *ngIf="!isFormValid()">
+          <nz-alert 
+            nzType="warning" 
+            nzMessage="Please fill in all required fields"
+            nzDescription="Location name, customer, and depot selection are mandatory"
+            nzShowIcon>
+          </nz-alert>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>

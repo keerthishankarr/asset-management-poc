@@ -1,0 +1,124 @@
+<div class="create-customer-container">
+  <!-- Header -->
+  <div class="page-header" style="margin-bottom: 24px;">
+    <div class="header-controls" style="display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 16px;">
+      <button nz-button nzType="default" (click)="goBack()" class="back-btn">
+        <i nz-icon nzType="arrow-left"></i>
+        Back to Assets
+      </button>
+      
+      <div class="form-actions" style="display: flex; gap: 8px;">
+        <button nz-button nzType="primary" (click)="createCustomer()" [nzLoading]="saving">
+          <i nz-icon nzType="save"></i> Create Customer
+        </button>
+        <button nz-button nzType="default" (click)="resetForm()" [disabled]="saving">
+          <i nz-icon nzType="reload"></i> Reset Form
+        </button>
+      </div>
+    </div>
+    
+    <div class="page-title-row">
+      <h1 style="margin: 0; font-size: 24px; font-weight: 600;">Create New Customer</h1>
+      <p style="margin: 8px 0 0 0; color: #666;">Fill in the details below to create a new customer asset</p>
+    </div>
+  </div>
+
+  <!-- Customer Creation Form -->
+  <div class="form-content">
+    <div class="form-cards">
+      
+      <!-- Basic Information -->
+      <nz-card nzTitle="Basic Information" class="form-card">
+        <div class="form-row">
+          <label class="form-label">Customer Name *</label>
+          <input nz-input [(ngModel)]="customerForm.name" placeholder="Enter customer name" />
+        </div>
+        <div class="form-row">
+          <label class="form-label">Description</label>
+          <textarea nz-input [(ngModel)]="customerForm.description" 
+                    placeholder="Enter customer description" rows="3"></textarea>
+        </div>
+        <div class="form-row">
+          <label class="form-label">Test Asset</label>
+          <nz-select [(ngModel)]="customerForm.isTestAsset" 
+                     placeholder="Select Test Asset"
+                     style="width: 150px;">
+            <nz-option *ngFor="let option of testAssetOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="form-row">
+          <label class="form-label">Status</label>
+          <nz-select [(ngModel)]="customerForm.isDeleted" 
+                     placeholder="Select Status"
+                     style="width: 150px;">
+            <nz-option *ngFor="let option of statusOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+      </nz-card>
+
+      <!-- Contact Information -->
+      <nz-card nzTitle="Contact Information" class="form-card">
+        <div class="form-row">
+          <label class="form-label">Email</label>
+          <input nz-input [(ngModel)]="customerForm.email" 
+                 placeholder="Enter email address" type="email" />
+        </div>
+        <div class="form-row">
+          <label class="form-label">Phone Number</label>
+          <input nz-input [(ngModel)]="customerForm.phoneNos" 
+                 placeholder="Enter phone number (with country code)" />
+        </div>
+      </nz-card>
+
+      <!-- Address Information -->
+      <nz-card nzTitle="Address Information" class="form-card">
+        <div class="form-row">
+          <label class="form-label">Country</label>
+          <nz-select [(ngModel)]="customerForm.country" 
+                     placeholder="Select Country"
+                     (ngModelChange)="onCountryChange($event)"
+                     style="width: 200px;">
+            <nz-option *ngFor="let option of countryOptions" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="form-row">
+          <label class="form-label">State</label>
+          <nz-select [(ngModel)]="customerForm.state" 
+                     placeholder="Select State"
+                     [nzDisabled]="availableStates.length === 0"
+                     style="width: 200px;">
+            <nz-option *ngFor="let option of availableStates" 
+                       [nzValue]="option.value" 
+                       [nzLabel]="option.label">
+            </nz-option>
+          </nz-select>
+        </div>
+        <div class="form-row">
+          <label class="form-label">Zipcode</label>
+          <input nz-input [(ngModel)]="customerForm.zipcode" placeholder="Enter zipcode" />
+        </div>
+      </nz-card>
+
+      <!-- Additional Information -->
+      <nz-card nzTitle="Additional Information" class="form-card">
+        <div class="form-row">
+          <label class="form-label">Asset Links</label>
+          <textarea nz-input [(ngModel)]="customerForm.assetLinks" 
+                    placeholder="Enter asset links (JSON format, optional)" rows="3"></textarea>
+          <small class="form-help">Format: {{ '{' }}"key1": "value1", "key2": "value2"{{ '}' }}</small>
+        </div>
+      </nz-card>
+
+
+    </div>
+  </div>
+</div>

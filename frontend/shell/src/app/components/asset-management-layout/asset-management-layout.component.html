@@ -1,0 +1,52 @@
+<div class="asset-management-layout">
+  <!-- Hierarchy Panel -->
+  <div 
+    class="hierarchy-panel" 
+    [class.collapsed]="hierarchyCollapsed"
+    [style.width]="hierarchyWidth"
+  >
+    <div class="panel-header">
+      <span class="panel-title" [class.hidden]="hierarchyCollapsed">Asset Hierarchy</span>
+      <button 
+        nz-button 
+        nzType="text" 
+        nzSize="small"
+        class="collapse-button"
+        (click)="toggleHierarchy()"
+        [nz-tooltip]="hierarchyCollapsed ? 'Expand Hierarchy' : 'Collapse Hierarchy'"
+        nzTooltipPlacement="right"
+      >
+        <i nz-icon [nzType]="hierarchyCollapsed ? 'menu-unfold' : 'menu-fold'"></i>
+      </button>
+    </div>
+    
+    <div class="hierarchy-content" [class.hidden]="hierarchyCollapsed">
+      <app-asset-hierarchy [isCollapsed]="hierarchyCollapsed"></app-asset-hierarchy>
+    </div>
+    
+    <!-- Collapsed state indicator -->
+    <div class="collapsed-indicator" *ngIf="hierarchyCollapsed">
+      <div class="indicator-icon">
+        <i nz-icon nzType="apartment" nzTheme="outline"></i>
+      </div>
+    </div>
+  </div>
+
+  <!-- Asset Table Panel -->
+  <div 
+    class="asset-table-panel"
+  >
+    <div class="table-header">
+      <h2>Assets</h2>
+    </div>
+    
+    <div class="table-content">
+      <app-asset-list [availableWidth]="'100%'" [isInCombinedView]="true"></app-asset-list>
+    </div>
+  </div>
+
+  <!-- Resize Handle -->
+  <div class="resize-handle" *ngIf="!hierarchyCollapsed">
+    <div class="resize-line"></div>
+  </div>
+</div>
