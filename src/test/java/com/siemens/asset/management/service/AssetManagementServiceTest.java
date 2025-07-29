@@ -4,6 +4,7 @@ import com.siemens.asset.management.exception.*;
 import com.siemens.asset.management.model.dto.*;
 import com.siemens.asset.management.model.entity.Asset;
 import com.siemens.asset.management.repository.AssetRepository;
+import com.siemens.asset.management.repository.AssetSchemaRepository;
 import com.siemens.asset.management.service.mapper.AssetMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

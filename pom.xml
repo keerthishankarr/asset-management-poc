@@ -198,6 +198,10 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.0.0</version>
+                <configuration>
+                    <argLine>-XX:+EnableDynamicAgentLoading --add-opens java.base/java.lang=ALL-UNNAMED</argLine>
+                    <useSystemClassLoader>false</useSystemClassLoader>
+                </configuration>
             </plugin>
             
             <plugin>
@@ -205,6 +209,37 @@
                 <artifactId>maven-failsafe-plugin</artifactId>
                 <version>3.0.0</version>
             </plugin>
+            
+            <!-- JaCoCo Code Coverage - Temporarily disabled due to Java 24 compatibility issues -->
+            <!--
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.11</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <excludes>
+                        <exclude>**/model/dto/**</exclude>
+                        <exclude>**/config/**</exclude>
+                        <exclude>**/AssetManagementApplication.class</exclude>
+                        <exclude>**/TestApplication.class</exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+            -->
         </plugins>
     </build>
 </project>

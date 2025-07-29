@@ -34,7 +34,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Integration tests for AssetController using TestContainers
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+    classes = com.siemens.asset.management.TestApplication.class,
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT
+)
 @Testcontainers
 @AutoConfigureWebMvc
 class AssetControllerIntegrationTest {
@@ -146,8 +149,8 @@ class AssetControllerIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
-                .andExpected(jsonPath("$.code", is("INVALID_ASSET_CATEGORY")))
-                .andExpected(jsonPath("$.message", containsString("Invalid asset category")));
+                .andExpect(jsonPath("$.code", is("INVALID_ASSET_CATEGORY")))
+                .andExpect(jsonPath("$.message", containsString("Invalid asset category")));
     }
 
     @Test
@@ -164,7 +167,7 @@ class AssetControllerIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isConflict())
-                .andExpected(jsonPath("$.code", is("HIERARCHY_VIOLATION")));
+                .andExpect(jsonPath("$.code", is("HIERARCHY_VIOLATION")));
     }
 
     @Test
@@ -181,8 +184,8 @@ class AssetControllerIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
-                .andExpected(jsonPath("$.code", is("VALIDATION_ERROR")))
-                .andExpected(jsonPath("$.fieldErrors.name", notNullValue()));
+                .andExpect(jsonPath("$.code", is("VALIDATION_ERROR")))
+                .andExpect(jsonPath("$.fieldErrors.name", notNullValue()));
     }
 
     @Test
@@ -194,9 +197,9 @@ class AssetControllerIntegrationTest {
         // When & Then
         mockMvc.perform(get("/api/v1/assets/{assetId}", asset.getAssetId()))
                 .andExpect(status().isOk())
-                .andExpected(jsonPath("$.assetId", is(asset.getAssetId())))
-                .andExpected(jsonPath("$.name", is("Test Customer")))
-                .andExpected(jsonPath("$.categoryName", is("customer")));
+                .andExpect(jsonPath("$.assetId", is(asset.getAssetId())))
+                .andExpect(jsonPath("$.name", is("Test Customer")))
+                .andExpect(jsonPath("$.categoryName", is("customer")));
     }
 
     @Test
@@ -204,7 +207,7 @@ class AssetControllerIntegrationTest {
         // When & Then
         mockMvc.perform(get("/api/v1/assets/{assetId}", "non-existent-id"))
                 .andExpect(status().isNotFound())
-                .andExpected(jsonPath("$.code", is("ASSET_NOT_FOUND")));
+                .andExpect(jsonPath("$.code", is("ASSET_NOT_FOUND")));
     }
 
     @Test
@@ -223,8 +226,8 @@ class AssetControllerIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(updateRequest)))
                 .andExpect(status().isOk())
-                .andExpected(jsonPath("$.name", is("Updated Customer Name")))
-                .andExpected(jsonPath("$.data.email", is("updated@example.com")));
+                .andExpect(jsonPath("$.name", is("Updated Customer Name")))
+                .andExpect(jsonPath("$.data.email", is("updated@example.com")));
     }
 
     @Test
@@ -255,8 +258,8 @@ class AssetControllerIntegrationTest {
         // When & Then
         mockMvc.perform(delete("/api/v1/assets/{assetId}", customer.getAssetId()))
                 .andExpect(status().isConflict())
-                .andExpected(jsonPath("$.code", is("ASSET_DELETION_FAILED")))
-                .andExpected(jsonPath("$.message", containsString("children")));
+                .andExpect(jsonPath("$.code", is("ASSET_DELETION_FAILED")))
+                .andExpect(jsonPath("$.message", containsString("children")));
     }
 
     @Test
@@ -270,8 +273,8 @@ class AssetControllerIntegrationTest {
         // When & Then
         mockMvc.perform(get("/api/v1/assets/hierarchy"))
                 .andExpect(status().isOk())
-                .andExpected(jsonPath("$", hasSize(2)))
-                .andExpected(jsonPath("$[*].categoryName", everyItem(is("customer"))));
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[*].categoryName", everyItem(is("customer"))));
     }
 
     @Test
@@ -288,9 +291,9 @@ class AssetControllerIntegrationTest {
         // When & Then
         mockMvc.perform(get("/api/v1/assets/{assetId}/children", customer.getAssetId()))
                 .andExpect(status().isOk())
-                .andExpected(jsonPath("$", hasSize(2)))
-                .andExpected(jsonPath("$[*].categoryName", everyItem(is("depot"))))
-                .andExpected(jsonPath("$[*].parentAssetId", everyItem(is(customer.getAssetId()))));
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[*].categoryName", everyItem(is("depot"))))
+                .andExpect(jsonPath("$[*].parentAssetId", everyItem(is(customer.getAssetId()))));
     }
 
     @Test
@@ -306,9 +309,9 @@ class AssetControllerIntegrationTest {
                 .param("categoryName", "customer")
                 .param("size", "10"))
                 .andExpect(status().isOk())
-                .andExpected(jsonPath("$.content", hasSize(1)))
-                .andExpected(jsonPath("$.content[0].categoryName", is("customer")))
-                .andExpected(jsonPath("$.totalElements", is(1)));
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].categoryName", is("customer")))
+                .andExpect(jsonPath("$.totalElements", is(1)));
     }
 
     @Test
@@ -324,8 +327,8 @@ class AssetControllerIntegrationTest {
                 .param("name", "ACME")
                 .param("size", "10"))
                 .andExpect(status().isOk())
-                .andExpected(jsonPath("$.content", hasSize(1)))
-                .andExpected(jsonPath("$.content[0].name", containsString("ACME")));
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].name", containsString("ACME")));
     }
 
     @Test
@@ -340,8 +343,8 @@ class AssetControllerIntegrationTest {
                 .param("searchText", "search@test.com")
                 .param("size", "10"))
                 .andExpect(status().isOk())
-                .andExpected(jsonPath("$.content", hasSize(1)))
-                .andExpected(jsonPath("$.content[0].data.email", is("search@test.com")));
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].data.email", is("search@test.com")));
     }
 
     @Test
@@ -349,16 +352,16 @@ class AssetControllerIntegrationTest {
         // When & Then
         mockMvc.perform(get("/api/v1/assets/categories"))
                 .andExpect(status().isOk())
-                .andExpected(jsonPath("$", hasSize(9)))
-                .andExpected(jsonPath("$", hasItem("customer")))
-                .andExpected(jsonPath("$", hasItem("depot")))
-                .andExpected(jsonPath("$", hasItem("location")))
-                .andExpected(jsonPath("$", hasItem("chargepoint")))
-                .andExpected(jsonPath("$", hasItem("evse")))
-                .andExpected(jsonPath("$", hasItem("connector")))
-                .andExpected(jsonPath("$", hasItem("fleet")))
-                .andExpected(jsonPath("$", hasItem("vehicle")))
-                .andExpected(jsonPath("$", hasItem("rfid")));
+                .andExpect(jsonPath("$", hasSize(9)))
+                .andExpect(jsonPath("$", hasItem("customer")))
+                .andExpect(jsonPath("$", hasItem("depot")))
+                .andExpect(jsonPath("$", hasItem("location")))
+                .andExpect(jsonPath("$", hasItem("chargepoint")))
+                .andExpect(jsonPath("$", hasItem("evse")))
+                .andExpect(jsonPath("$", hasItem("connector")))
+                .andExpect(jsonPath("$", hasItem("fleet")))
+                .andExpect(jsonPath("$", hasItem("vehicle")))
+                .andExpect(jsonPath("$", hasItem("rfid")));
     }
 
     @Test
@@ -372,8 +375,8 @@ class AssetControllerIntegrationTest {
         // When & Then
         mockMvc.perform(get("/api/v1/assets/statistics"))
                 .andExpect(status().isOk())
-                .andExpected(jsonPath("$.customer", is(1)))
-                .andExpected(jsonPath("$.depot", is(1)));
+                .andExpect(jsonPath("$.customer", is(1)))
+                .andExpect(jsonPath("$.depot", is(1)));
     }
 
     @Test
@@ -391,7 +394,7 @@ class AssetControllerIntegrationTest {
         mockMvc.perform(post("/api/v1/assets/{assetId}/move", depot.getAssetId())
                 .param("newParentAssetId", customer2.getAssetId()))
                 .andExpect(status().isOk())
-                .andExpected(jsonPath("$.parentAssetId", is(customer2.getAssetId())));
+                .andExpect(jsonPath("$.parentAssetId", is(customer2.getAssetId())));
     }
 
     @Test
@@ -399,9 +402,9 @@ class AssetControllerIntegrationTest {
         // When & Then
         mockMvc.perform(get("/api/v1/assets/health"))
                 .andExpect(status().isOk())
-                .andExpected(jsonPath("$.status", is("UP")))
-                .andExpected(jsonPath("$.service", is("Asset Management Service")))
-                .andExpected(jsonPath("$.timestamp", notNullValue()));
+                .andExpect(jsonPath("$.status", is("UP")))
+                .andExpect(jsonPath("$.service", is("Asset Management Service")))
+                .andExpect(jsonPath("$.timestamp", notNullValue()));
     }
 
     // Helper methods
