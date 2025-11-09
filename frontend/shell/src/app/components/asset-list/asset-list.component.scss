@@ -493,6 +493,47 @@
     &:active {
       background: #bae7ff;
     }
+    
+    &.clickable-for-drawer {
+      cursor: pointer;
+      transition: all 0.2s ease;
+      
+      &.customer-asset {
+        background: #e6f7ff;
+        border-color: #91d5ff;
+        color: #1890ff;
+        
+        &:hover {
+          background: #bae7ff;
+          border-color: #69c0ff;
+          color: #096dd9;
+        }
+        
+        &:active {
+          background: #91d5ff;
+          border-color: #40a9ff;
+          color: #0050b3;
+        }
+      }
+      
+      &.chargepoint-asset {
+        background: #f6ffed;
+        border-color: #b7eb8f;
+        color: #52c41a;
+        
+        &:hover {
+          background: #d9f7be;
+          border-color: #95de64;
+          color: #389e0d;
+        }
+        
+        &:active {
+          background: #b7eb8f;
+          border-color: #73d13d;
+          color: #237804;
+        }
+      }
+    }
   }
   
   .copy-icon {

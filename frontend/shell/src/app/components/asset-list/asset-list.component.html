@@ -308,8 +308,11 @@
           <div class="asset-id-container">
             <span 
               class="asset-id full-id" 
-              [title]="'Click to copy: ' + asset.assetId"
-              (click)="copyToClipboard(asset.assetId)"
+              [class.clickable-for-drawer]="asset.categoryName === 'Customer' || asset.categoryName === 'Chargepoint'"
+              [class.customer-asset]="asset.categoryName === 'Customer'"
+              [class.chargepoint-asset]="asset.categoryName === 'Chargepoint'"
+              [title]="(asset.categoryName === 'Customer' || asset.categoryName === 'Chargepoint') ? 'Click to view details: ' + asset.assetId : 'Click to copy: ' + asset.assetId"
+              (click)="onAssetIdClick(asset)"
             >
               {{ asset.assetId }}
             </span>
@@ -370,3 +373,11 @@
     </div>
   </div>
 </div>
+
+<!-- Asset Detail Drawer -->
+<app-asset-detail-drawer
+  [visible]="drawerVisible"
+  [assetId]="selectedAssetId"
+  (visibleChange)="onDrawerVisibilityChange($event)"
+  (assetLoaded)="onAssetLoadedInDrawer($event)"
+></app-asset-detail-drawer>

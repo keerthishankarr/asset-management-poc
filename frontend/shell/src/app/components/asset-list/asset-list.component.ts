@@ -47,6 +47,10 @@ export class AssetListComponent implements OnInit, OnDestroy {
   allHierarchyAssets: Asset[] = [];
   isTreeExpanded = false; // Track current expansion state
   
+  // Drawer properties
+  drawerVisible = false;
+  selectedAssetId = '';
+  
   private destroy$ = new Subject<void>();
 
   constructor(
@@ -347,6 +351,29 @@ export class AssetListComponent implements OnInit, OnDestroy {
   // Get parent asset name by ID
   getParentAssetNameById(parentAssetId: string): string {
     return this.parentAssetMap.get(parentAssetId) || parentAssetId;
+  }
+
+  onAssetIdClick(asset: Asset): void {
+    if (asset.categoryName === 'Customer' || asset.categoryName === 'Chargepoint') {
+      // Open drawer for customer and chargepoint assets or update to new asset if drawer is already open
+      this.selectedAssetId = asset.assetId;
+      this.drawerVisible = true;
+    } else {
+      // Copy to clipboard for other assets (existing behavior)
+      this.copyToClipboard(asset.assetId);
+    }
+  }
+
+  onDrawerVisibilityChange(visible: boolean): void {
+    this.drawerVisible = visible;
+    if (!visible) {
+      this.selectedAssetId = '';
+    }
+  }
+
+  onAssetLoadedInDrawer(asset: Asset): void {
+    // Optionally refresh the table or handle asset updates
+    console.log('Asset loaded in drawer:', asset);
   }
 
   copyToClipboard(text: string): void {

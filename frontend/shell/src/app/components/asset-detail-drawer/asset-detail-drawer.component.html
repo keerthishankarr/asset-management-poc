@@ -1,0 +1,669 @@
+<!-- Custom Interactive Drawer Implementation -->
+<div class="custom-drawer-overlay" [class.visible]="visible" [class.chargepoint-width]="isChargepointAsset()">
+  <div class="custom-drawer-panel">
+    <!-- Drawer Header -->
+    <div class="custom-drawer-header">
+      <h3 class="drawer-title">{{ drawerTitle }}</h3>
+      <button 
+        nz-button 
+        nzType="text" 
+        nzSize="small"
+        (click)="onClose()"
+        class="close-button"
+      >
+        <i nz-icon nzType="close" nzTheme="outline"></i>
+      </button>
+    </div>
+    
+    <!-- Drawer Body -->
+    <div class="custom-drawer-body">
+    <!-- Loading State -->
+    <div *ngIf="loading" class="drawer-loading">
+      <nz-spin nzSize="large" nzTip="Loading asset details..."></nz-spin>
+    </div>
+
+      <!-- Asset Content -->
+      <div *ngIf="!loading && asset" class="drawer-content" [class.loading]="loading">
+      <!-- Interactive Background Note -->
+      <nz-alert
+        nzType="info"
+        [nzMessage]="getInteractiveMessage()"
+        nzShowIcon
+        nzCloseable
+        class="interactive-note"
+      ></nz-alert>
+      <!-- Asset Header -->
+      <div class="asset-header">
+        <div class="asset-title">
+          <h2>{{ asset.name }}</h2>
+          <nz-tag [nzColor]="getCategoryColor(asset.categoryName)" class="category-tag">
+            {{ asset.categoryName }}
+          </nz-tag>
+        </div>
+        
+        <div class="asset-actions">
+          <button 
+            nz-button 
+            nzType="text" 
+            nzSize="small"
+            nz-tooltip="Copy Asset ID"
+            nzTooltipPlacement="top"
+            (click)="copyToClipboard(asset.assetId)"
+          >
+            <i nz-icon nzType="copy" nzTheme="outline"></i>
+          </button>
+          <button 
+            nz-button 
+            nzType="text" 
+            nzSize="small"
+            nz-tooltip="Download Asset Data"
+            nzTooltipPlacement="top"
+            (click)="downloadAssetData()"
+          >
+            <i nz-icon nzType="download" nzTheme="outline"></i>
+          </button>
+          <button 
+            nz-button 
+            nzType="text" 
+            nzSize="small"
+            nz-tooltip="Refresh"
+            nzTooltipPlacement="top"
+            (click)="refreshAsset()"
+          >
+            <i nz-icon nzType="reload" nzTheme="outline"></i>
+          </button>
+          <button 
+            *ngIf="isEditableAsset() && !isEditMode"
+            nz-button 
+            nzType="primary" 
+            nzSize="small"
+            (click)="enableEditMode()"
+          >
+            <i nz-icon nzType="edit" nzTheme="outline"></i>
+            Edit
+          </button>
+        </div>
+      </div>
+
+      <!-- Asset Details Card -->
+      <nz-card nzTitle="Basic Information" class="asset-details-card">
+        <div class="asset-info-grid">
+          <div class="info-item">
+            <span class="label">Asset ID:</span>
+            <span class="value">{{ asset.assetId }}</span>
+          </div>
+          <div class="info-item">
+            <span class="label">Category:</span>
+            <span class="value">{{ asset.categoryName }}</span>
+          </div>
+          <div class="info-item">
+            <span class="label">Created:</span>
+            <span class="value">{{ formatDate(asset.createdOn) }}</span>
+          </div>
+          <div class="info-item">
+            <span class="label">Modified:</span>
+            <span class="value">{{ formatDate(asset.lastModifiedOn) }}</span>
+          </div>
+          <div class="info-item" *ngIf="asset.parentAssetId">
+            <span class="label">Parent Asset:</span>
+            <span class="value">{{ getParentAssetNameById(asset.parentAssetId) }}</span>
+          </div>
+          <!-- Chargepoint Hierarchy Information -->
+          <div *ngIf="isChargepointAsset()" class="chargepoint-hierarchy">
+            <div class="info-item">
+              <span class="label">Customer:</span>
+              <span class="value">{{ getCustomerNameForChargepoint() }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Depot:</span>
+              <span class="value">{{ getDepotNameForChargepoint() }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Location:</span>
+              <span class="value">{{ getLocationNameForChargepoint() }}</span>
+            </div>
+          </div>
+        </div>
+      </nz-card>
+
+      <!-- Customer Details (Edit Mode) -->
+      <nz-card *ngIf="isCustomerAsset() && isEditMode" nzTitle="Edit Customer Details" class="edit-card">
+        <form nz-form nzLayout="vertical">
+          <nz-form-item>
+            <nz-form-label nzRequired>Customer Name</nz-form-label>
+            <nz-form-control>
+              <input 
+                nz-input 
+                placeholder="Enter customer name" 
+                [(ngModel)]="editingAsset!.name"
+                name="customerName"
+              />
+            </nz-form-control>
+          </nz-form-item>
+
+          <!-- Add other customer-specific fields as needed -->
+          <div *ngFor="let entry of getDataEntries()" class="data-entry">
+            <nz-form-item *ngIf="entry.key !== 'Selected Customer Id'">
+              <nz-form-label>{{ entry.key }}</nz-form-label>
+              <nz-form-control>
+                <textarea 
+                  nz-input 
+                  nzAutosize
+                  [value]="formatValue(entry.value)"
+                  readonly
+                  class="readonly-field"
+                ></textarea>
+              </nz-form-control>
+            </nz-form-item>
+          </div>
+
+          <div class="edit-actions">
+            <button 
+              nz-button 
+              nzType="primary" 
+              [nzLoading]="saving"
+              (click)="saveAsset()"
+            >
+              <i nz-icon nzType="save" nzTheme="outline"></i>
+              Save Changes
+            </button>
+            <button 
+              nz-button 
+              nzType="default" 
+              (click)="cancelEdit()"
+              [disabled]="saving"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      </nz-card>
+
+      <!-- Chargepoint Details (Edit Mode) -->
+      <nz-card *ngIf="isChargepointAsset() && isEditMode" nzTitle="Edit Chargepoint Details" class="edit-card">
+        <form nz-form nzLayout="vertical">
+          <!-- Summary Section -->
+          <nz-form-item>
+            <nz-form-label nzRequired>Chargepoint Name</nz-form-label>
+            <nz-form-control>
+              <input 
+                nz-input 
+                placeholder="Enter chargepoint name" 
+                [(ngModel)]="editingAsset!.name"
+                name="chargepointName"
+              />
+            </nz-form-control>
+          </nz-form-item>
+
+          <!-- Details Section -->
+          <div class="form-section">
+            <h4>Details</h4>
+            
+            <div class="form-row">
+              <nz-form-item class="half-width">
+                <nz-form-label>Manufacturer</nz-form-label>
+                <nz-form-control>
+                  <input nz-input [(ngModel)]="editingAsset!.data.manufacturer" name="manufacturer" placeholder="Manufacturer" />
+                </nz-form-control>
+              </nz-form-item>
+
+              <nz-form-item class="half-width">
+                <nz-form-label>Model</nz-form-label>
+                <nz-form-control>
+                  <input nz-input [(ngModel)]="editingAsset!.data.model" name="model" placeholder="Model" />
+                </nz-form-control>
+              </nz-form-item>
+            </div>
+
+            <div class="form-row">
+              <nz-form-item class="half-width">
+                <nz-form-label>EVSE Type</nz-form-label>
+                <nz-form-control>
+                  <nz-select [(ngModel)]="editingAsset!.data.type" name="type" placeholder="Select Type" style="width: 100%">
+                    <nz-option nzValue="AC Type 1" nzLabel="AC Type 1"></nz-option>
+                    <nz-option nzValue="CHAdeMO" nzLabel="CHAdeMO"></nz-option>
+                    <nz-option nzValue="CCS Type 1" nzLabel="CCS Type 1"></nz-option>
+                  </nz-select>
+                </nz-form-control>
+              </nz-form-item>
+
+              <nz-form-item class="half-width">
+                <nz-form-label>Status</nz-form-label>
+                <nz-form-control>
+                  <nz-select [(ngModel)]="editingAsset!.data.status" name="status" placeholder="Select status" style="width: 100%">
+                    <nz-option nzValue="Not Commissioned" nzLabel="Not Commissioned"></nz-option>
+                    <nz-option nzValue="Commissioned" nzLabel="Commissioned"></nz-option>
+                    <nz-option nzValue="Decommissioned" nzLabel="Decommissioned"></nz-option>
+                  </nz-select>
+                </nz-form-control>
+              </nz-form-item>
+            </div>
+
+            <nz-form-item>
+              <nz-form-label>Commissioning Date</nz-form-label>
+              <nz-form-control>
+                <nz-date-picker 
+                  [(ngModel)]="editingAsset!.data.commissioningDate"
+                  name="commissioningDate"
+                  nzPlaceHolder="Select commissioning date"
+                  nzFormat="yyyy-MM-dd"
+                  nzAllowClear="true"
+                  style="width: 100%"
+                ></nz-date-picker>
+              </nz-form-control>
+            </nz-form-item>
+
+            <div class="form-row">
+              <nz-form-item class="half-width">
+                <nz-form-label>Latitude</nz-form-label>
+                <nz-form-control>
+                  <input nz-input [(ngModel)]="editingAsset!.data.latitude" name="latitude" placeholder="Latitude" type="number" step="any" />
+                </nz-form-control>
+              </nz-form-item>
+
+              <nz-form-item class="half-width">
+                <nz-form-label>Longitude</nz-form-label>
+                <nz-form-control>
+                  <input nz-input [(ngModel)]="editingAsset!.data.longitude" name="longitude" placeholder="Longitude" type="number" step="any" />
+                </nz-form-control>
+              </nz-form-item>
+            </div>
+
+            <div class="form-row">
+              <nz-form-item class="half-width">
+                <nz-form-label>Serial Number</nz-form-label>
+                <nz-form-control>
+                  <input nz-input [(ngModel)]="editingAsset!.data.serialNo" name="serialNo" placeholder="Serial number" />
+                </nz-form-control>
+              </nz-form-item>
+
+              <nz-form-item class="half-width">
+                <nz-form-label>Firmware Version</nz-form-label>
+                <nz-form-control>
+                  <input nz-input [(ngModel)]="editingAsset!.data.firmwareVersion" name="firmwareVersion" placeholder="Firmware version" />
+                </nz-form-control>
+              </nz-form-item>
+            </div>
+
+            <nz-form-item>
+              <nz-form-label>Authorizations Supported</nz-form-label>
+              <nz-form-control>
+                <nz-select [(ngModel)]="editingAsset!.data.authorizationsSupported" name="authorizationsSupported" placeholder="Select Authorization" style="width: 100%">
+                  <nz-option nzValue="Auto Charge" nzLabel="Auto Charge"></nz-option>
+                  <nz-option nzValue="RFID" nzLabel="RFID"></nz-option>
+                  <nz-option nzValue="Plug N Charge" nzLabel="Plug N Charge"></nz-option>
+                  <nz-option nzValue="None" nzLabel="None"></nz-option>
+                </nz-select>
+              </nz-form-control>
+            </nz-form-item>
+          </div>
+
+          <!-- Configuration Section -->
+          <div class="form-section">
+            <h4>Configuration</h4>
+            
+            <div class="form-row">
+              <nz-form-item class="half-width">
+                <nz-form-label>Nominal Voltage (V)</nz-form-label>
+                <nz-form-control>
+                  <input nz-input [(ngModel)]="editingAsset!.data.nominalVoltage" name="nominalVoltage" placeholder="Nominal voltage" type="number" />
+                </nz-form-control>
+              </nz-form-item>
+
+              <nz-form-item class="half-width">
+                <nz-form-label>Maximum Current (A)</nz-form-label>
+                <nz-form-control>
+                  <input nz-input [(ngModel)]="editingAsset!.data.maxCurrent" name="maxCurrent" placeholder="Maximum current" type="number" />
+                </nz-form-control>
+              </nz-form-item>
+            </div>
+
+            <div class="form-row">
+              <nz-form-item class="half-width">
+                <nz-form-label>Efficiency (%)</nz-form-label>
+                <nz-form-control>
+                  <input nz-input [(ngModel)]="editingAsset!.data.efficiency" name="efficiency" placeholder="Efficiency" type="number" />
+                </nz-form-control>
+              </nz-form-item>
+
+              <nz-form-item class="half-width">
+                <nz-form-label>Maximum Power (kW)</nz-form-label>
+                <nz-form-control>
+                  <input nz-input [(ngModel)]="editingAsset!.data.maxPower" name="maxPower" placeholder="Maximum power" type="number" />
+                </nz-form-control>
+              </nz-form-item>
+            </div>
+
+            <div class="form-row">
+              <nz-form-item class="half-width">
+                <nz-form-label>Power Factor</nz-form-label>
+                <nz-form-control>
+                  <input nz-input [(ngModel)]="editingAsset!.data.powerFactor" name="powerFactor" placeholder="Power factor" type="number" step="0.01" />
+                </nz-form-control>
+              </nz-form-item>
+
+              <nz-form-item class="half-width">
+                <nz-form-label>Power Block Output (kW)</nz-form-label>
+                <nz-form-control>
+                  <input nz-input [(ngModel)]="editingAsset!.data.powerBlockOutput" name="powerBlockOutput" placeholder="Power block output" type="number" />
+                </nz-form-control>
+              </nz-form-item>
+            </div>
+
+            <div class="form-row">
+              <nz-form-item class="half-width">
+                <nz-form-label>Minimum Input Power</nz-form-label>
+                <nz-form-control>
+                  <input nz-input [(ngModel)]="editingAsset!.data.inputPowerMinimum" name="inputPowerMinimum" placeholder="Minimum input power" type="number" />
+                </nz-form-control>
+              </nz-form-item>
+
+              <nz-form-item class="half-width">
+                <nz-form-label>Minimum Output Power</nz-form-label>
+                <nz-form-control>
+                  <input nz-input [(ngModel)]="editingAsset!.data.outputPowerMinimum" name="outputPowerMinimum" placeholder="Minimum output power" type="number" />
+                </nz-form-control>
+              </nz-form-item>
+            </div>
+
+            <div class="form-row">
+              <nz-form-item class="half-width">
+                <nz-form-label>Minimum Input Voltage</nz-form-label>
+                <nz-form-control>
+                  <input nz-input [(ngModel)]="editingAsset!.data.inputVoltageMinimum" name="inputVoltageMinimum" placeholder="Minimum input voltage" type="number" />
+                </nz-form-control>
+              </nz-form-item>
+
+              <nz-form-item class="half-width">
+                <nz-form-label>Minimum Output Voltage</nz-form-label>
+                <nz-form-control>
+                  <input nz-input [(ngModel)]="editingAsset!.data.outputVoltageMinimum" name="outputVoltageMinimum" placeholder="Minimum output voltage" type="number" />
+                </nz-form-control>
+              </nz-form-item>
+            </div>
+
+            <div class="form-row">
+              <nz-form-item class="half-width">
+                <nz-form-label>Minimum Input Current</nz-form-label>
+                <nz-form-control>
+                  <input nz-input [(ngModel)]="editingAsset!.data.inputCurrentMinimum" name="inputCurrentMinimum" placeholder="Minimum input current" type="number" />
+                </nz-form-control>
+              </nz-form-item>
+
+              <nz-form-item class="half-width">
+                <nz-form-label>Minimum Output Current</nz-form-label>
+                <nz-form-control>
+                  <input nz-input [(ngModel)]="editingAsset!.data.outputCurrentMinimum" name="outputCurrentMinimum" placeholder="Minimum output current" type="number" />
+                </nz-form-control>
+              </nz-form-item>
+            </div>
+
+            <nz-form-item>
+              <nz-form-label>Asset Links</nz-form-label>
+              <nz-form-control>
+                <textarea nz-input [(ngModel)]="editingAsset!.data.assetLinks" name="assetLinks" placeholder="Asset links (JSON format)" rows="2"></textarea>
+              </nz-form-control>
+            </nz-form-item>
+          </div>
+
+          <div class="edit-actions">
+            <button 
+              nz-button 
+              nzType="primary" 
+              [nzLoading]="saving"
+              (click)="saveAsset()"
+            >
+              <i nz-icon nzType="save" nzTheme="outline"></i>
+              Save Changes
+            </button>
+            <button 
+              nz-button 
+              nzType="default" 
+              (click)="cancelEdit()"
+              [disabled]="saving"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      </nz-card>
+
+      <!-- Chargepoint Specific View Mode -->
+      <div *ngIf="isChargepointAsset() && !isEditMode">
+        <!-- Chargepoint Details Card -->
+        <nz-card nzTitle="Details" class="asset-data-card">
+          <div class="chargepoint-info-grid">
+            <div class="info-item">
+              <span class="label">Manufacturer:</span>
+              <span class="value">{{ asset.data?.manufacturer || 'N/A' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Model:</span>
+              <span class="value">{{ asset.data?.model || 'N/A' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">EVSE Type:</span>
+              <span class="value">{{ asset.data?.type || 'N/A' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Status:</span>
+              <span class="value">{{ asset.data?.status || 'N/A' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Commissioning Date:</span>
+              <span class="value">{{ asset.data?.commissioningDate ? formatDate(asset.data.commissioningDate) : 'N/A' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Latitude:</span>
+              <span class="value">{{ asset.data?.latitude || 'N/A' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Longitude:</span>
+              <span class="value">{{ asset.data?.longitude || 'N/A' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Serial Number:</span>
+              <span class="value">{{ asset.data?.serialNo || 'N/A' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Firmware Version:</span>
+              <span class="value">{{ asset.data?.firmwareVersion || 'N/A' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Authorizations Supported:</span>
+              <span class="value">{{ asset.data?.authorizationsSupported || 'N/A' }}</span>
+            </div>
+          </div>
+        </nz-card>
+
+        <!-- Chargepoint Configuration Card -->
+        <nz-card nzTitle="Configuration" class="asset-data-card">
+          <div class="chargepoint-info-grid">
+            <div class="info-item">
+              <span class="label">Nominal Voltage (V):</span>
+              <span class="value">{{ asset.data?.nominalVoltage || 'N/A' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Maximum Current (A):</span>
+              <span class="value">{{ asset.data?.maxCurrent || 'N/A' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Efficiency (%):</span>
+              <span class="value">{{ asset.data?.efficiency || 'N/A' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Maximum Power (kW):</span>
+              <span class="value">{{ asset.data?.maxPower || 'N/A' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Power Factor:</span>
+              <span class="value">{{ asset.data?.powerFactor || 'N/A' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Power Block Output (kW):</span>
+              <span class="value">{{ asset.data?.powerBlockOutput || 'N/A' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Minimum Input Power:</span>
+              <span class="value">{{ asset.data?.inputPowerMinimum || 'N/A' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Minimum Output Power:</span>
+              <span class="value">{{ asset.data?.outputPowerMinimum || 'N/A' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Minimum Input Voltage:</span>
+              <span class="value">{{ asset.data?.inputVoltageMinimum || 'N/A' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Minimum Output Voltage:</span>
+              <span class="value">{{ asset.data?.outputVoltageMinimum || 'N/A' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Minimum Input Current:</span>
+              <span class="value">{{ asset.data?.inputCurrentMinimum || 'N/A' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Minimum Output Current:</span>
+              <span class="value">{{ asset.data?.outputCurrentMinimum || 'N/A' }}</span>
+            </div>
+            <div class="info-item" *ngIf="asset.data?.assetLinks">
+              <span class="label">Asset Links:</span>
+              <span class="value">{{ formatAssetLinks(asset.data.assetLinks) }}</span>
+            </div>
+          </div>
+        </nz-card>
+      </div>
+
+      <!-- Generic Asset Data (View Mode) for non-Chargepoint assets -->
+      <nz-card *ngIf="!isEditMode && !isChargepointAsset() && getDataEntries().length > 0" nzTitle="Asset Data" class="asset-data-card">
+        <div class="data-entries">
+          <div *ngFor="let entry of getDataEntries()" class="data-entry">
+            <div class="data-key">{{ entry.key }}:</div>
+            <div class="data-value" [ngClass]="getValueClass(entry.value)">
+              {{ formatValue(entry.value) }}
+            </div>
+          </div>
+        </div>
+      </nz-card>
+
+      <!-- Child Assets -->
+      <nz-card *ngIf="childAssets.length > 0" nzTitle="Child Assets" class="child-assets-card">
+        <!-- Child Asset Filters -->
+        <div class="child-filters">
+          <nz-input-group nzPrefixIcon="search" class="search-input">
+            <input 
+              type="text" 
+              nz-input 
+              placeholder="Search child assets..." 
+              [(ngModel)]="childSearchTerm"
+              (ngModelChange)="onChildSearchChange()"
+            />
+          </nz-input-group>
+          
+          <nz-select 
+            [(ngModel)]="selectedChildCategory" 
+            nzPlaceHolder="Filter by Category"
+            nzAllowClear
+            (ngModelChange)="onChildCategoryChange()"
+            class="category-filter"
+          >
+            <nz-option *ngFor="let category of childCategories" [nzValue]="category" [nzLabel]="category"></nz-option>
+          </nz-select>
+          
+          <button 
+            nz-button 
+            nzType="text" 
+            nzSize="small"
+            (click)="clearChildFilters()"
+            *ngIf="childSearchTerm || selectedChildCategory"
+          >
+            <i nz-icon nzType="clear" nzTheme="outline"></i>
+            Clear
+          </button>
+        </div>
+
+        <!-- Child Assets Table -->
+        <nz-table 
+          #childAssetsTable
+          [nzData]="filteredChildAssets" 
+          [nzSize]="'small'"
+          [nzPageSize]="10"
+          nzBordered
+        >
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Category</th>
+              <th>Asset ID</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let childAsset of childAssetsTable.data">
+              <td>
+                <a 
+                  class="child-asset-link" 
+                  (click)="navigateToAsset(childAsset.assetId)"
+                >
+                  {{ childAsset.name }}
+                </a>
+              </td>
+              <td>
+                <nz-tag [nzColor]="getCategoryColor(childAsset.categoryName)">
+                  {{ childAsset.categoryName }}
+                </nz-tag>
+              </td>
+              <td>
+                <span 
+                  class="asset-id-clickable" 
+                  (click)="copyToClipboard(childAsset.assetId)"
+                  nz-tooltip="Click to copy"
+                >
+                  {{ childAsset.assetId }}
+                </span>
+              </td>
+              <td>
+                <button 
+                  nz-button 
+                  nzType="text" 
+                  nzSize="small"
+                  nzDanger
+                  nz-tooltip="Delete Asset"
+                  (click)="deleteChildAsset(childAsset)"
+                >
+                  <i nz-icon nzType="delete" nzTheme="outline"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </nz-table>
+      </nz-card>
+
+      <!-- Empty State for Child Assets -->
+      <nz-card *ngIf="!loading && childAssets.length === 0" nzTitle="Child Assets" class="child-assets-card">
+        <nz-empty 
+          nzNotFoundImage="simple"
+          nzNotFoundContent="No child assets found"
+        ></nz-empty>
+      </nz-card>
+    </div>
+
+    <!-- Error State -->
+    <div *ngIf="!loading && !asset" class="drawer-error">
+      <nz-result 
+        nzStatus="error"
+        nzTitle="Failed to load asset"
+        nzSubTitle="The asset details could not be loaded. Please try again."
+      >
+        <div nz-result-extra>
+          <button nz-button nzType="primary" (click)="refreshAsset()">
+            <i nz-icon nzType="reload" nzTheme="outline"></i>
+            Retry
+          </button>
+        </div>
+      </nz-result>
+    </div>
+    </div>
+  </div>
+</div>

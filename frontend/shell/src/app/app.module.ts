@@ -32,6 +32,9 @@ import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzGridModule } from 'ng-zorro-antd/grid';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import { NzToolTipModule } from 'ng-zorro-antd/tooltip';
+import { NzDrawerModule } from 'ng-zorro-antd/drawer';
+import { NzResultModule } from 'ng-zorro-antd/result';
+import { NzMessageModule } from 'ng-zorro-antd/message';
 import { FormsModule } from '@angular/forms';
 
 import { AppComponent } from './app.component';
@@ -47,6 +50,7 @@ import { CreateChargepointComponent } from './components/create-chargepoint/crea
 import { CreateEvseComponent } from './components/create-evse/create-evse.component';
 import { CreateFleetComponent } from './components/create-fleet/create-fleet.component';
 import { CreateVehicleComponent } from './components/create-vehicle/create-vehicle.component';
+import { AssetDetailDrawerComponent } from './components/asset-detail-drawer/asset-detail-drawer.component';
 import { AppRoutingModule } from './app-routing.module';
 
 // Icon imports
@@ -138,7 +142,8 @@ registerLocaleData(en);
     CreateChargepointComponent,
     CreateEvseComponent,
     CreateFleetComponent,
-    CreateVehicleComponent
+    CreateVehicleComponent,
+    AssetDetailDrawerComponent
   ],
   imports: [
     BrowserModule,
@@ -171,7 +176,10 @@ registerLocaleData(en);
     NzFormModule,
     NzGridModule,
     NzInputNumberModule,
-    NzToolTipModule
+    NzToolTipModule,
+    NzDrawerModule,
+    NzResultModule,
+    NzMessageModule
   ],
   providers: [
     { provide: NZ_I18N, useValue: en_US }
